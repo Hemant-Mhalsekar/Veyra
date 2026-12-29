@@ -54,4 +54,4 @@ public/models    3D models
 
 ## Not built yet
 
-Checkout and payments, order tracking, customer accounts, and the admin dashboard.
+The order system behind the pages, payments, customer sign-in, and the admin dashboard. Checkout, tracking and "your orders" already work as a demo: orders are saved only in the visitor's browser (`src/lib/order.ts`), and the courier is simulated.
