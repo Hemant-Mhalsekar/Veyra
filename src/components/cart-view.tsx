@@ -7,12 +7,14 @@ import type { Item } from "@/lib/catalogue-query";
 import { formatMoney } from "@/lib/markets";
 import { fruitsIn } from "@/lib/fruit";
 import { FloatingSlices } from "./floating-slices";
+import { DELIVERY, deliveryFee } from "@/lib/order";
 import { Stepper } from "./buy-box";
 import { cart, useCart, useMarket } from "./store";
 
 export function CartView({ items }: { items: Item[] }) {
-  const market = useMarket(), { rows, subtotal } = priceCart(useCart(), items, market), c = copy.cart;
+  const market = useMarket(), { rows, subtotal, ok } = priceCart(useCart(), items, market), c = copy.cart;
   const inside = [...new Set(rows.flatMap((r) => fruitsIn(r.item.model)))]; // slices of what is in the bag
+  const fee = deliveryFee(subtotal, market);
   if (!rows.length) return (
     <div className="grid place-items-center py-16 text-center">
       <span className="lonely"><Image src="/img/slice-mango.webp" alt="" width={250} height={320} sizes="220px" /></span>
@@ -41,10 +43,14 @@ export function CartView({ items }: { items: Item[] }) {
         <h2 className="text-3xl text-gold">{c.summary}</h2>
         <dl className="mt-6 grid gap-3 tabular-nums [&>div]:flex [&>div]:justify-between [&>div]:gap-4">
           <div><dt className="text-mint">{c.subtotal}</dt><dd key={subtotal} className="swap text-xl font-semibold">{formatMoney(subtotal, market)}</dd></div>
-          <div><dt className="text-mint">{c.delivery}</dt><dd>{c.deliveryNote}</dd></div>
+          <div><dt className="text-mint">{c.delivery}</dt><dd>{fee ? formatMoney(fee, market) : c.free}</dd></div>
+          <div className="border-t border-cream/20 pt-3"><dt className="text-lg font-semibold">{c.total}</dt><dd key={subtotal + fee} className="swap text-2xl font-semibold text-gold">{formatMoney(subtotal + fee, market)}</dd></div>
         </dl>
-        <button type="button" className="btn mt-7 w-full" disabled>{c.checkout}</button>
-        <p className="mt-3 text-sm text-mint">{c.checkoutNote}</p>
+        <div className="mt-6">
+          <div className="h-2.5 overflow-hidden rounded-full bg-cream/15"><div className="h-full origin-left rounded-full bg-gradient-to-r from-[#74c043] to-gold transition-[scale] duration-700 ease-spring" style={{ scale: `${Math.min(1, subtotal / DELIVERY[market].freeFrom)} 1` }} /></div>
+          <p className="mt-2 text-sm text-mint">{fee ? c.away.replace("{n}", formatMoney(DELIVERY[market].freeFrom - subtotal, market)) : c.unlocked}</p>
+        </div>
+        {ok ? <Link href="/checkout" className="btn mt-6 w-full">{c.checkout}</Link> : <button type="button" className="btn mt-6 w-full" disabled>{c.checkout}</button>}
       </aside>
     </div>
   );

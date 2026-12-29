@@ -63,9 +63,52 @@ export const copy = {
     ] },
   },
   product: { also: "You may also like", add: "Add to bag", addShort: "Add", soldOut: "Sold out", few: "Only {n} left", ingredients: "Ingredients", sugar: "Added sugar", weight: "Net weight", inside: "Inside", drag: "Drag to spin", open: "Open the pouch", close: "Close the pouch", front: "Front", back: "Back", zoom: "Zoom" },
-  cart: { title: "Your bag.", empty: "Your bag is empty. It would like some mango.", browse: "Browse flavours", summary: "Order summary", subtotal: "Subtotal", delivery: "Delivery", deliveryNote: "Worked out at checkout", checkout: "Checkout opens soon", checkoutNote: "Payments are the next part of the shop to be built. Your bag stays saved here.", remove: "Remove", short: "Only {n} left. Lower the quantity to continue." },
+  cart: { title: "Your bag.", empty: "Your bag is empty. It would like some mango.", browse: "Browse flavours", summary: "Order summary", subtotal: "Subtotal", delivery: "Delivery", total: "Total", checkout: "Go to checkout", free: "Free", away: "Add {n} more for free delivery", unlocked: "You have free delivery!", remove: "Remove", short: "Only {n} left. Lower the quantity to continue." },
+  checkout: {
+    title: "Almost *crunch* time.", contact: "Who is it for?", address: "Where should it go?", payment: "Payment", optional: "optional",
+    payNote: "This is a demo checkout. No card details are asked for and no money is taken.", place: "Place demo order", placing: "Packing your order…",
+    fix: "Please check the highlighted fields.", back: "Back to your bag", other: "Delivering somewhere else? Change the country at the top of the page.",
+    saved: "Your details stay in this browser. They are not sent anywhere.",
+  },
+  confirmed: { title: "It's in the *bag!*", text: "Thank you, {name}. Your demo order is saved.", number: "Order number", to: "Going to", track: "Track this order", more: "Keep browsing", none: "No order here yet." },
+  track: {
+    title: "Where's my *fruit?*", text: "Type your order number to follow your pouches home.", label: "Order number", placeholder: "VY-ABC123", button: "Find my order", missing: "We can't find that number in this browser. Check it and try again.",
+    recent: "Your orders", simulated: "Demo courier: the steps move forward by themselves over about eight minutes.", states: ["We've got your order.", "Your pouches are packed and ready.", "Your fruit is on the road.", "Delivered. Happy crunching!"],
+  },
+  account: {
+    title: "Hello *again.*", signin: "Sign in", signinText: "We'll email you a code, so there is no password to remember.", button: "Email me a code", soon: "Sign-in opens when the shop goes live. You can order as a guest, no account needed.",
+    orders: "Your orders", none: "No orders in this browser yet.", again: "Order again", added: "Added to your bag", view: "Track", clear: "Remove orders from this browser",
+  },
+  search: { title: "Search", placeholder: "Mango, crunchy, bundle…", none: "Nothing matches “{q}”. Try a fruit.", close: "Close search" },
+  problem: { title: "That got a bit *squashed.*", text: "Something went wrong on this page. Your bag is safe.", again: "Try again" },
   contact: { title: "Say hello", name: "Name", email: "Email", message: "Message", button: "Send message", done: "Thank you! Your message has arrived." },
   form: { invalid: "Please check the highlighted fields.", email: "Please enter a valid email address.", closed: "This form opens when the shop goes live.", failed: "Something went wrong. Please try again." },
   notFound: { title: "This page got *eaten.*", text: "Nothing but crumbs here. The fruit is this way.", cta: "Back to the shop" },
-  footer: { line: "Real freeze-dried fruit. No added sugar.", shop: "Shop", all: "All flavours", story: "Story", how: "How it's made", regions: "Country", note: "A portfolio project. Prices and stock are samples." },
+  footer: { line: "Real freeze-dried fruit. No added sugar.", shop: "Shop", all: "All flavours", story: "Story", how: "How it's made", help: "Help", track: "Track an order", account: "Your account", regions: "Country", note: "A portfolio project. Prices and stock are samples." },
 } as const;
+
+/** Sample policies, written for a portfolio project. A real shop needs its own, checked by a lawyer. */
+export const policies = {
+  delivery: { title: "Delivery", intro: "How orders would reach you in Kuwait and India.", sections: [
+    { title: "Where we deliver", text: "Kuwait and India. Every order ships within one country, with prices in that country's currency." },
+    { title: "What it costs", text: "The delivery price is shown in your bag before you order. Bigger orders are delivered free, and the bag shows how close you are." },
+    { title: "Following your order", text: "Use your order number on the tracking page. This is a demo shop, so the courier steps there are simulated." },
+  ] },
+  returns: { title: "Returns and refunds", intro: "What happens if something isn't right.", sections: [
+    { title: "Damaged or wrong pouches", text: "Send us a message with your order number and a photo, and we would replace the pouch or refund it." },
+    { title: "Opened pouches", text: "This is food, so an opened pouch can't be returned unless something is wrong with it." },
+    { title: "Refunds", text: "Refunds go back to the way you paid. No real payments are taken on this demo shop." },
+  ] },
+  privacy: { title: "Privacy", intro: "What this website keeps, in plain words.", sections: [
+    { title: "In your browser", text: "Your country choice is kept in a cookie. Your bag and any demo orders, including the name, phone number and address you type, are kept in your browser's storage. They are not sent to us." },
+    { title: "What you send us", text: "If you join the email list or send a message, we keep what you typed in our database so that we can write back to you." },
+    { title: "What we don't do", text: "No ads, no tracking cookies, and no selling of your details." },
+    { title: "Removing it", text: "Clear your orders on the account page, or clear this website's data in your browser. To have a message or your email removed, write to us." },
+  ] },
+  terms: { title: "Terms", intro: "The short version.", sections: [
+    { title: "A portfolio project", text: "Veyra is shown here as a portfolio project. Products, prices, stock and orders are samples. Nothing is sold, and no money is taken." },
+    { title: "Pictures and words", text: "The pouches, 3D fruit and text on this site were made for Veyra. Please ask before using them somewhere else." },
+    { title: "Using the site", text: "Please don't try to break it, and don't type details into the demo checkout that you would not want saved in your browser." },
+  ] },
+} as const;
+export type PolicyName = keyof typeof policies;

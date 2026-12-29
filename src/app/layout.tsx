@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
 import { SmoothScroll } from "@/components/smooth-scroll";
+import { getCatalogue } from "@/lib/catalogue";
 import { DEFAULT_MARKET, MARKET_COOKIE, MARKET_CODES } from "@/lib/markets";
 import "./globals.css";
 
@@ -22,14 +23,15 @@ export const viewport: Viewport = { themeColor: "#0e2f22" };
 // Runs before anything is painted, so the right currency and the right motion setting are there from the first frame.
 const early = `(function(d){var m=(document.cookie.match(/(?:^|; )${MARKET_COOKIE}=(${MARKET_CODES.join("|")})(?:;|$)/)||[])[1];if(m)d.dataset.market=m;if(!matchMedia("(prefers-reduced-motion: reduce)").matches)d.classList.replace("flat","motion")})(document.documentElement)`;
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const items = (await getCatalogue()).map(({ slug, name, tagline, label, image, model, price, kind }) => ({ slug, name, tagline, label, image, model, price, kind }));
   return (
     <html lang="en" data-market={DEFAULT_MARKET} className={`flat ${alata.variable} ${instrument.variable} antialiased`} suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: early }} /></head>
       <body className="flex min-h-svh flex-col">
         <a href="#main" className="btn fixed left-4 top-2 z-100 -translate-y-24 focus:translate-y-0">Skip to content</a>
         <SmoothScroll />
-        <Header />
+        <Header items={items} />
         <main id="main" className="flex-1">{children}</main>
         <Footer />
       </body>

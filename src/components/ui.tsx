@@ -38,6 +38,7 @@ export function Letters({ text, tone = "fruit" }: { text: string; tone?: keyof t
 
 const PATHS = {
   bag: "M6 8h12l1 12H5L6 8Zm3 0V7a3 3 0 0 1 6 0v1", plus: "M12 5v14M5 12h14", minus: "M5 12h14", left: "M19 12H5m6-6-6 6 6 6", right: "M5 12h14m-6-6 6 6-6 6",
+  search: "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm4.8 11.3L20 20", person: "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM4.5 20c.6-3.6 3.6-5.5 7.5-5.5s6.9 1.9 7.5 5.5", check: "m5 12.5 4.5 4.5L19 7.5",
   down: "M12 5v14m-6-6 6 6 6-6", menu: "M4 8h16M4 16h16", close: "m6 6 12 12M18 6 6 18", zoom: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm5 12 4 4M11 8v6M8 11h6",
 };
 export function Icon({ name, size = 22 }: { name: keyof typeof PATHS; size?: number }) {

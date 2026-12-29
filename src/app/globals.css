@@ -56,6 +56,11 @@
   .field:focus { border-color: var(--color-gold); }
   .field[aria-invalid="true"] { border-color: #ff9d8a; }
 
+  .field-light { width: 100%; min-height: 3rem; padding: 0.7rem 1.1rem; border-radius: 1.1rem; background: #fffaf0; border: 1.5px solid rgb(5 44 31 / 0.35); transition: border-color 0.2s, box-shadow 0.2s; }
+  .field-light:focus { border-color: var(--color-forest); box-shadow: 0 0 0 4px rgb(212 194 106 / 0.45); outline: none; }
+  .field-light[aria-invalid="true"] { border-color: #b53a22; background: #fff1ec; }
+  .field-light::placeholder { color: #6f7f76; }
+
   /* Headlines arrive letter by letter with a small bounce. */
   .letters > span { display: inline-block; white-space: nowrap; }
   .letters i { display: inline-block; font-style: normal; }
@@ -217,3 +222,12 @@ html.flat .ribbon > div { animation: none; }
 @keyframes fill { from { scale: 1 0; } }
 @keyframes run { to { translate: -50% 0; } }
 @keyframes tumble { 0% { translate: 0 -26rem; rotate: -160deg; animation-timing-function: cubic-bezier(.5,0,.9,.6); } 45% { translate: 0 0; rotate: 0deg; animation-timing-function: cubic-bezier(.1,.5,.4,1); } 64% { translate: 0 -3.6rem; rotate: 12deg; animation-timing-function: cubic-bezier(.6,0,.9,.5); } 80% { translate: 0 0; rotate: 0deg; animation-timing-function: cubic-bezier(.1,.5,.4,1); } 90% { translate: 0 -0.8rem; } }
+
+.search { margin: 6svh auto auto; border: 0; }
+.search::backdrop { background: rgb(5 44 31 / 0.62); }
+html.motion .search[open] { animation: search-in 0.5s var(--ease-spring); }
+html.motion .search[open]::backdrop { animation: fade-in 0.25s; }
+html.motion .ride { animation: ride 0.9s ease-in-out infinite; }
+@keyframes search-in { from { opacity: 0; translate: 0 -2.5rem; scale: 0.94; } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes ride { 0%, 100% { rotate: -5deg; } 25% { translate: 0 -7px; } 50% { rotate: 5deg; } 75% { translate: 0 -7px; } }

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { copy } from "@/content/en";
 import { countItems } from "@/lib/cart-logic";
 import { MARKET_CODES, MARKETS } from "@/lib/markets";
+import { Search, type Found } from "./search";
 import { chooseMarket, useCart, useMarket } from "./store";
 import { Icon, Logo } from "./ui";
 
@@ -25,8 +26,8 @@ export function MarketSwitch() {
   );
 }
 
-export function Header() {
-  const path = usePathname(), count = countItems(useCart()), [open, setOpen] = useState(false), bag = useRef<HTMLAnchorElement>(null);
+export function Header({ items }: { items: Found[] }) {
+  const path = usePathname(), count = countItems(useCart()), [open, setOpen] = useState(false), [searching, setSearching] = useState(false), bag = useRef<HTMLAnchorElement>(null);
   useEffect(() => {
     const land = () => { const el = bag.current; if (!el) return; el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); };
     addEventListener("veyra:landed", land);
@@ -48,6 +49,8 @@ export function Header() {
         <nav aria-label="Main" className="hidden gap-8 text-[0.9375rem] font-semibold lg:flex">{links(false)}</nav>
         <div className="flex items-center gap-1.5 sm:gap-3">
           <MarketSwitch />
+          <button type="button" aria-label={copy.search.title} onClick={() => setSearching(true)} className="hidden size-11 place-items-center rounded-full hover:text-gold sm:grid"><Icon name="search" /></button>
+          <Link href="/account" aria-label={copy.footer.account} className="hidden size-11 place-items-center rounded-full hover:text-gold sm:grid"><Icon name="person" /></Link>
           <Link ref={bag} id="bag" href="/cart" aria-label={`${copy.nav.bag}, ${count} ${count === 1 ? "item" : "items"}`} className="relative grid size-11 place-items-center rounded-full hover:text-gold">
             <Icon name="bag" size={24} />
             {count > 0 && <span className="absolute right-0 top-0 grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1 text-xs font-bold tabular-nums text-forest">{count}</span>}
@@ -56,7 +59,15 @@ export function Header() {
           <button type="button" aria-label={copy.nav.menu} aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)} className="grid size-11 place-items-center lg:hidden"><Icon name={open ? "close" : "menu"} size={26} /></button>
         </div>
       </div>
-      <nav id="menu" aria-label="Menu" inert={!open} className={`absolute inset-x-0 top-full flex flex-col bg-[#0e2f22] px-5 pb-6 shadow-deep transition-[opacity,translate,visibility] duration-300 ease-soft lg:hidden ${open ? "visible" : "invisible -translate-y-3 opacity-0"}`}>{links(true)}</nav>
+      <nav id="menu" aria-label="Menu" inert={!open} className={`absolute inset-x-0 top-full flex flex-col bg-[#0e2f22] px-5 pb-6 shadow-deep transition-[opacity,translate,visibility] duration-300 ease-soft lg:hidden ${open ? "visible" : "invisible -translate-y-3 opacity-0"}`}>
+        {links(true)}
+        <div className="mt-4 grid grid-cols-3 gap-2 text-sm font-semibold">
+          <button type="button" onClick={() => { setOpen(false); setSearching(true); }} className="grid min-h-16 place-items-center rounded-2xl bg-cream/8 py-2"><Icon name="search" />{copy.search.title}</button>
+          <Link href="/account" onClick={() => setOpen(false)} className="grid min-h-16 place-items-center rounded-2xl bg-cream/8 py-2"><Icon name="person" />Account</Link>
+          <Link href="/track" onClick={() => setOpen(false)} className="grid min-h-16 place-items-center rounded-2xl bg-cream/8 py-2"><Icon name="right" />Track</Link>
+        </div>
+      </nav>
+      <Search items={items} open={searching} onClose={() => setSearching(false)} />
     </header>
   );
 }
