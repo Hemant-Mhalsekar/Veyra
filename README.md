@@ -1,0 +1,54 @@
+# Veyra
+
+An online shop for freeze-dried fruit, built for two countries (Kuwait and India) with a scroll-driven 3D home page.
+This is a portfolio project: prices and stock are samples.
+
+## Run it
+
+```bash
+npm install
+npm run dev
+```
+
+Open http://localhost:3000. No database is needed: without `DATABASE_URL` the shop runs on a real Postgres kept in memory, filled with sample data.
+
+## Connect a database (Neon)
+
+1. Create a free project at neon.com and copy the pooled connection string.
+2. Copy `.env.example` to `.env.local` and paste the string after `DATABASE_URL=`.
+3. Create the tables and the sample products. Running it again is safe and never undoes a price you changed.
+
+```bash
+npm run db:setup
+```
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Start the shop on your computer |
+| `npm run build` | Build it the way Vercel does |
+| `npm test` | Money, stock, bundle and bag tests |
+| `npm run lint` / `npm run typecheck` | Code checks |
+| `npm run db:generate` | Write a new migration after changing `src/db/schema.ts` |
+
+## How it is put together
+
+- **Next.js, TypeScript, Tailwind.** Every page is prebuilt and holds both prices; the country switch only changes which one shows. Visitors do not wake the database.
+- **Postgres with Drizzle.** Money is stored as whole fils or paise. Prices are set by hand per country and never converted.
+- **Stock lives in dated batches.** Expired batches are never sold. A bundle has no stock of its own, it is limited by its scarcest pouch.
+- **Three.js and GSAP.** The home story is a function of one scroll number (`src/three/story-scene.ts`), so it plays backwards exactly. Phones get lighter materials. Visitors who prefer less motion, or whose browser has no 3D, get the same story as still pictures.
+
+```
+src/app          pages and form actions
+src/components   page parts
+src/content      all text, ready for a second language
+src/db           tables, sample data, connection
+src/lib          money, catalogue and bag rules
+src/three        3D scenes and materials
+public/models    3D models
+```
+
+## Not built yet
+
+Checkout and payments, order tracking, customer accounts, and the admin dashboard.
