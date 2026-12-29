@@ -19,6 +19,7 @@ export class PouchScene {
   private clock = 0;
   private dead = false;
   opened = false;
+  onSplash: (x: number, y: number, power: number) => void = () => undefined;
 
   constructor(private canvas: HTMLCanvasElement) {
     this.renderer = createRenderer(canvas, this.lite);
@@ -36,8 +37,8 @@ export class PouchScene {
     if (this.dead) return;
     this.scene.add(this.actor.root);
     const { fx } = this.actor;
-    gsap.fromTo(fx, { y: 3.4, ry: -2.6 }, { y: 0, ry: 0, duration: 1.1, ease: "bounce.out" });
-    gsap.timeline({ delay: 0.4 }).to(fx, { sy: 0.85, sx: 1.09, duration: 0.09 }).to(fx, { sy: 1, sx: 1, duration: 0.9, ease: "elastic.out(1.1,0.35)" });
+    gsap.timeline().to(fx, { y: 0.45, ry: Math.PI, duration: 0.34, ease: "power2.out" }).to(fx, { y: 0, ry: Math.PI * 2, duration: 0.34, ease: "power2.in" }).set(fx, { ry: 0 });
+    gsap.timeline({ delay: 0.68 }).call(() => this.splash(0.78, 1.3)).to(fx, { sy: 0.85, sx: 1.09, duration: 0.09 }).to(fx, { sy: 1, sx: 1, duration: 0.9, ease: "elastic.out(1.1,0.35)" });
     void Promise.all(ids.map(async (id) => {
       const pieces = await Promise.all(Array.from({ length: Math.ceil(22 / ids.length) }, () => Actor.load(id, this.lite)));
       if (!this.dead) this.popper.add(id, pieces);
@@ -45,6 +46,12 @@ export class PouchScene {
     this.pieces = ids;
   }
   private pieces: string[] = [];
+  /** `down` is how far down the picture the splash starts, from 0 to 1. */
+  private splash(down: number, power: number) {
+    if (this.dead) return;
+    const b = this.canvas.getBoundingClientRect();
+    this.onSplash(b.left + b.width / 2, b.top + b.height * down, power);
+  }
 
   toggle(open = !this.opened) {
     this.opened = open;
@@ -55,7 +62,7 @@ export class PouchScene {
     if (!open) return;
     gsap.timeline().to(fx, { sy: 0.87, sx: 1.07, duration: 0.14 }).to(fx, { sy: 1, sx: 1, duration: 0.9, ease: "elastic.out(1.2,0.35)" });
     const at = new T.Vector3(0, 0.95, 0.1);
-    for (const [delay, n, power] of [[0.25, 12, 0.66], [0.5, 10, 0.52]] as const) gsap.delayedCall(delay, () => { if (!this.dead) this.popper.burst(at, this.pieces, n, power, 0.6); });
+    for (const [delay, n, power] of [[0.25, 12, 0.66], [0.5, 10, 0.52]] as const) gsap.delayedCall(delay, () => { if (this.dead) return; this.popper.burst(at, this.pieces, n, power, 0.6); this.splash(0.24, power * 2.4); });
   }
   /** Turn to an angle in degrees, the short way round. */
   turn(degrees: number) {

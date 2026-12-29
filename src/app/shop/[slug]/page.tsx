@@ -2,15 +2,20 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, ViewTransition } from "react";
 import { BuyBox } from "@/components/buy-box";
+import { Drift } from "@/components/drift";
+import { Liquid } from "@/components/liquid";
 import { PouchStage } from "@/components/pouch-stage";
 import { ProductCard } from "@/components/product-card";
 import { Reveal } from "@/components/reveal";
 import { Letters, Price } from "@/components/ui";
 import { copy } from "@/content/en";
 import { getCatalogue, getItem } from "@/lib/catalogue";
+import type { JuiceName } from "@/fx/juice";
 import type { Flavour } from "@/three/kit";
+
+const SLICE: Record<string, string> = { mango: "mango-slice", apple: "apple-slice", kiwi: "kiwi-half", pineapple: "pineapple-slice", banana: "banana" };
 
 export async function generateStaticParams() {
   return (await getCatalogue()).map(({ slug }) => ({ slug }));
@@ -34,12 +39,15 @@ async function Product({ params }: Pick<PageProps<"/shop/[slug]">, "params">) {
   const others = items.filter((i) => i.slug !== slug && (i.kind === "bundle" || !bundle ? true : i.model)).slice(0, 3);
   return (
     <>
-      <div className="light overflow-hidden pb-20 pt-8"><div className="wrap grid items-center gap-10 lg:grid-cols-2">
+      <div className="light wet pb-36 pt-8" data-juice={item.model ?? "mango"}>
+        <Liquid key={slug} colours={(item.model && item.model !== "mixed" ? [item.model, "pineapple", item.model] : ["mango", "kiwi", "apple", "pineapple"]) as JuiceName[]} pool="forest" />
+        <Drift items={[[`fruit-${SLICE[item.model ?? ""] ?? "mango"}`, "41%", "3%", 100, 60, true], [`fruit-${SLICE[item.model ?? ""] ?? "apple"}`, "93%", "58%", 140, 150], [`fruit-${SLICE[item.model ?? ""] ?? "kiwi-half"}`, "1%", "72%", 90, 120, true]]} />
+        <div className="wrap grid items-center gap-10 lg:grid-cols-2">
         <div className="relative">
           <div aria-hidden className="absolute inset-[8%] rounded-full opacity-35 blur-3xl" style={{ background: item.colour }} />
-          <div className="relative">{item.model
+          <ViewTransition name={`pouch-${slug}`} share="morph" default="none"><div className="relative">{item.model
             ? <PouchStage key={slug} flavour={item.model as Flavour} name={item.name} />
-            : <Image src={item.image} alt={item.name} width={960} height={400} preload sizes="(max-width: 1024px) 90vw, 620px" className="bob max-h-96 w-full object-contain" />}</div>
+            : <Image src={item.image} alt={item.name} width={960} height={400} preload sizes="(max-width: 1024px) 90vw, 620px" className="bob max-h-96 w-full object-contain" />}</div></ViewTransition>
         </div>
         <div>
           <p className="eyebrow text-moss">{item.label} · {item.tagline}</p>
@@ -62,7 +70,7 @@ async function Product({ params }: Pick<PageProps<"/shop/[slug]">, "params">) {
           </dl>
         </div>
       </div></div>
-      <section className="dark py-20"><div className="wrap">
+      <section className="dark wet py-20"><Liquid colours={["mango", "kiwi", "apple"]} /><div className="wrap">
         <Reveal as="h2" className="heading mb-10"><Letters text={p.also} /></Reveal>
         <div className="grid gap-8 text-forest sm:grid-cols-2 lg:grid-cols-3">{others.map((o, n) => <ProductCard key={o.slug} item={o} n={n} />)}</div>
       </div></section>

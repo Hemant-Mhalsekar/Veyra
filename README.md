@@ -39,11 +39,14 @@ npm run db:setup
 - **Stock lives in dated batches.** Expired batches are never sold. A bundle has no stock of its own, it is limited by its scarcest pouch.
 - **Three.js and GSAP.** The home story is a function of one scroll number (`src/three/story-scene.ts`), so it plays backwards exactly. Phones get lighter materials. Visitors who prefer less motion, or whose browser has no 3D, get the same story as still pictures.
 
+- **Juice** (`src/fx/juice.ts`) is one small shader shared by every section. Melting drops, splashes and the wavy edges between sections all come from it. It only draws what is on screen, lowers its detail on slow devices, and is off for visitors who prefer less motion.
+
 ```
 src/app          pages and form actions
 src/components   page parts
 src/content      all text, ready for a second language
 src/db           tables, sample data, connection
+src/fx           juice, splashes and fruit rain
 src/lib          money, catalogue and bag rules
 src/three        3D scenes and materials
 public/models    3D models

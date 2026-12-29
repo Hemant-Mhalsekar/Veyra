@@ -2,6 +2,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { copy } from "@/content/en";
+import { splashAt } from "@/fx/events";
 import type { Flavour } from "@/three/kit";
 import type { PouchScene } from "@/three/pouch-scene";
 import { Icon } from "./ui";
@@ -28,6 +29,7 @@ export function PouchStage({ flavour, name, dark = false }: { flavour: Flavour; 
         const { PouchScene } = await import("@/three/pouch-scene");
         if (gone) return;
         live = scene.current = new PouchScene(view);
+        live.onSplash = (x, y, power) => splashAt({ x, y, flavour, power });
         await live.load(flavour);
         if (gone) return;
         setReady(true);
