@@ -14,6 +14,8 @@ const FRUIT = [
   { whole: "banana", dried: DRIED.banana }, { whole: "pineapple", dried: DRIED.pineapple },
 ];
 const TAU = Math.PI * 2;
+/** On a mango-coloured screen mango juice would be invisible, so each flavour splashes in a colour that shows. */
+const SPILL: Record<Flavour, Flavour> = { apple: "banana", kiwi: "pineapple", mango: "banana", pineapple: "mango", banana: "pineapple", mixed: "kiwi" };
 
 export class StoryScene {
   private lite = isLite();
@@ -36,6 +38,9 @@ export class StoryScene {
   private clock = 0;
   private dead = false;
   t = 0;
+  /** Called with a point on the screen whenever something lands, opens or bursts. */
+  onSplash: (x: number, y: number, flavour: Flavour, power: number) => void = () => undefined;
+  private before = 0;
   flavour: Flavour = "apple";
 
   constructor(private canvas: HTMLCanvasElement) {
@@ -119,9 +124,24 @@ export class StoryScene {
       const fx = this.actors.get(`pouch-${ROW[slot]}`)!.fx;
       gsap.fromTo(fx, { y: 4.4, rz: (slot - 2) * 0.35 }, { y: 0, rz: 0, duration: 1.15, delay: n * 0.11, ease: "bounce.out" });
       gsap.timeline({ delay: n * 0.11 + 0.41 })
+        .call(() => { const { x, y } = this.actors.get(`pouch-${ROW[slot]}`)!.root.position; if (this.t < 0.4) this.splash(x, y - 0.75, 0, ROW[slot], n ? 0.95 : 1.4); })
         .to(fx, { sy: 0.84, sx: 1.1, duration: 0.09, ease: "power2.out" })
         .to(fx, { sy: 1, sx: 1, duration: 0.9, ease: "elastic.out(1.1,0.35)" });
     });
+  }
+  private splash(x: number, y: number, z: number, flavour: Flavour, power: number) {
+    if (this.dead) return;
+    const p = new T.Vector3(x, y, z).project(this.camera), box = this.canvas.getBoundingClientRect();
+    this.onSplash(box.left + ((p.x + 1) / 2) * box.width, box.top + ((1 - p.y) / 2) * box.height, flavour, power);
+  }
+  /** Big moments in the story splash once each time you scroll forward past them. */
+  private moments() {
+    const { t, before, wide } = this, passed = (at: number) => before < at && t >= at && t - before < 0.5;
+    if (passed(2.08)) this.splash(wide ? 2.05 : 0, wide ? 0 : -0.5, 0, "mixed", 1.7);
+    if (passed(2.2)) { this.splash(wide ? 1.3 : -0.4, wide ? 0.5 : 0, 0, "mango", 1.2); this.splash(wide ? 2.8 : 0.5, wide ? 0.6 : 0.1, 0, "apple", 1.1); }
+    if (passed(2.9)) this.splash(wide ? -2 : 0, wide ? -0.2 : 0.2, 0, "kiwi", 2);
+    (["apple", "mango", "kiwi", "banana", "pineapple"] as const).forEach((f, j) => { if (passed(4.14 + j * 0.1)) this.splash(0, wide ? -0.4 : 0, 0, f, 1.15); });
+    this.before = t;
   }
   private hop(f: Flavour) {
     const a = this.actors.get(`pouch-${f}`);
@@ -130,6 +150,7 @@ export class StoryScene {
       .to(a.fx, { sy: 0.82, sx: 1.1, duration: 0.1, ease: "power2.out" })
       .to(a.fx, { sy: 1.06, sx: 0.96, y: 0.75, ry: TAU / 2, duration: 0.3, ease: "power2.out" })
       .to(a.fx, { sy: 1, sx: 1, y: 0, ry: TAU, duration: 0.3, ease: "power2.in" })
+      .call(() => this.splash(a.root.position.x, a.root.position.y - a.root.scale.y * 0.7, 0, f, 1.2))
       .to(a.fx, { sy: 0.86, sx: 1.09, duration: 0.08 })
       .to(a.fx, { sy: 1, sx: 1, duration: 0.8, ease: "elastic.out(1.1,0.35)" })
       .set(a.fx, { ry: 0 });
@@ -145,7 +166,7 @@ export class StoryScene {
       .to(a.fx, { sy: 0.86, sx: 1.07, duration: 0.16, ease: "power2.out" })
       .to(this.tap, { open: 1, duration: 0.45, ease: "power2.out" })
       .to(a.fx, { sy: 1, sx: 1, duration: 0.9, ease: "elastic.out(1.2,0.35)" }, "<")
-      .call(() => this.popper.burst(mouth(), driedFor("mango"), 8, 1.1), [], "<.1")
+      .call(() => { const m = mouth(); this.popper.burst(m, driedFor("mango"), 8, 1.1); this.splash(m.x, m.y, 0, "mango", 1.6); }, [], "<.1")
       .call(() => this.popper.burst(mouth(), driedFor("mango"), 8, 0.8), [], "<.25")
       .to(this.tap, { open: 0, duration: 0.6, ease: "power2.inOut" }, "+=1");
   }
@@ -168,7 +189,7 @@ export class StoryScene {
       gsap.to(into.fx, { rz: 0, ry: 0, duration: 0.8, delay: 0.12, ease: "back.out(1.6)" });
       gsap.timeline({ delay: 0.45 }).to(into.fx, { sy: 0.84, sx: 1.1, duration: 0.09 }).to(into.fx, { sy: 1, sx: 1, duration: 0.9, ease: "elastic.out(1.1,0.35)" });
       const { x, y } = this.pickSpot();
-      gsap.delayedCall(0.46, () => { if (!this.dead) this.popper.burst(new T.Vector3(x, y - 0.6, 0.4), driedFor(next), this.lite ? 6 : 10, 0.9); });
+      gsap.delayedCall(0.46, () => { if (this.dead) return; this.popper.burst(new T.Vector3(x, y - 0.6, 0.4), driedFor(next), this.lite ? 6 : 10, 0.9); this.splash(x, y - 0.9, 0, SPILL[next], 1.7); });
     }
   }
   private leaving: Flavour | null = null;
@@ -187,7 +208,7 @@ export class StoryScene {
     return FLAVOURS.find((f) => { let o: T.Object3D | null | undefined = first; while (o) { if (o === this.actors.get(`pouch-${f}`)?.root) return true; o = o.parent; } return false; }) ?? null;
   }
   hovering(x: number, y: number) { return this.hit(x, y) !== null; }
-  poke(x: number, y: number) { const f = this.hit(x, y); if (f) this.hop(f); }
+  poke(x: number, y: number) { const f = this.hit(x, y); if (f) this.hop(f); return f !== null; }
 
   resize() {
     const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight;
@@ -213,6 +234,7 @@ export class StoryScene {
     this.freshToDried();
     this.picker();
     this.popper.update(dt);
+    this.moments();
     this.rimLight.intensity = 1.1 + 2.6 * ramp(this.t, 2.7, 3) * (1 - ramp(this.t, 3.7, 4));
     this.renderer.render(this.scene, this.camera);
   }

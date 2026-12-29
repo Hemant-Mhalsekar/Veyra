@@ -31,7 +31,7 @@
 }
 
 @layer components {
-  .wrap { width: min(1280px, 100% - 2.5rem); margin-inline: auto; }
+  .wrap { width: min(1200px, 100% - clamp(2.5rem, 10vw, 9rem)); margin-inline: auto; }
   .light { background: linear-gradient(180deg, var(--color-cream), var(--color-sand)); color: var(--color-forest); }
   .dark { background: radial-gradient(circle at 50% 45%, #0f3527, var(--color-forest) 72%); color: var(--color-cream); }
   .display { font-size: clamp(2.6rem, 6.6vw, 5.9rem); }
@@ -77,12 +77,18 @@
   .card { border-radius: 2rem; background: var(--color-sand); box-shadow: var(--shadow-card); transition: translate 0.5s var(--ease-spring), box-shadow 0.3s; }
   .card-art { position: relative; display: grid; place-items: center; }
   .card-art .pouch { position: relative; transition: translate 0.6s var(--ease-spring), rotate 0.6s var(--ease-spring), scale 0.6s var(--ease-spring); filter: drop-shadow(0 18px 16px rgb(5 44 31 / 0.24)); }
+  .card-art .splat { position: absolute; inset: -4% -6%; width: 112%; height: 108%; scale: 0; rotate: -30deg; opacity: 0.92; transition: scale 0.6s var(--ease-spring), rotate 0.6s var(--ease-spring); }
+  .tilt { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 0.35s ease-out, translate 0.5s var(--ease-spring), box-shadow 0.3s; }
   .card-art .piece { position: absolute; width: 3.6rem; left: calc(50% - 1.8rem); top: 32%; scale: 0.2; opacity: 0; transition: translate 0.55s var(--ease-spring), rotate 0.55s var(--ease-spring), scale 0.55s var(--ease-spring), opacity 0.12s; transition-delay: calc(var(--n) * 25ms); }
   @media (hover: hover) {
     .card:hover { translate: 0 -6px; box-shadow: var(--shadow-deep); }
     .card:hover .pouch { translate: 0 -8px; rotate: -4deg; scale: 1.05; }
     .card:hover .piece { opacity: 1; scale: 1; translate: var(--x) var(--y); rotate: var(--r); }
+    .card:hover .splat { scale: 1; rotate: 0deg; }
   }
+  .card.peek .pouch { translate: 0 -8px; rotate: -4deg; scale: 1.05; }
+  .card.peek .piece { opacity: 1; scale: 0.9; translate: calc(var(--x) * 0.88) var(--y); rotate: var(--r); }
+  .card.peek .splat { scale: 1; rotate: 0deg; }
 
   details.faq { border-bottom: 1px solid rgb(5 44 31 / 0.2); interpolate-size: allow-keywords; }
   details.faq summary { display: flex; justify-content: space-between; gap: 1rem; align-items: center; padding-block: 1.1rem; font-weight: 600; list-style: none; }
@@ -102,8 +108,8 @@
 .story-wash { position: absolute; inset: 0; clip-path: circle(var(--r, 0%) at var(--cx, 50%) var(--cy, 50%)); }
 .scene { position: relative; height: calc(var(--len) * 100svh); pointer-events: none; }
 .scene a, .scene button { pointer-events: auto; }
-.scene-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; padding: 4rem 1.25rem 1.5rem; }
-.scene-copy { height: 100%; width: min(1280px, 100%); margin-inline: auto; position: relative; opacity: var(--o, 0); translate: 0 var(--ty, 0); }
+.scene-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; padding: 4rem 0 1.5rem; }
+.scene-copy { height: 100%; width: min(1200px, 100% - clamp(2.5rem, 10vw, 9rem)); margin-inline: auto; position: relative; opacity: var(--o, 0); translate: 0 var(--ty, 0); }
 .scene-copy[inert] { visibility: hidden; }
 .scene[data-scene="0"] .scene-copy { opacity: var(--o, 1); }
 .on-dark { color: var(--color-cream); }
@@ -161,3 +167,47 @@ html.motion .swap { animation: swap 0.6s var(--ease-spring) backwards; }
 .fan a { position: absolute; bottom: 0; left: 50%; width: clamp(7rem, 20vw, 15rem); margin-left: calc(clamp(7rem, 20vw, 15rem) / -2); transform-origin: 50% 130%; z-index: calc(5 - var(--a)); filter: drop-shadow(0 22px 22px rgb(0 0 0 / 0.45)); transition: translate 0.9s var(--ease-spring), rotate 0.9s var(--ease-spring), scale 0.6s var(--ease-spring); }
 .fan.in a, html.flat .fan a { translate: calc(var(--d) * clamp(2.9rem, 12vw, 9.5rem)) calc(var(--a) * var(--a) * 0.55rem); rotate: calc(var(--d) * 5deg); scale: calc(1 - var(--a) * 0.07); transition-delay: calc(var(--a) * 90ms); }
 .fan.in a:is(:hover, :focus-visible) { translate: calc(var(--d) * clamp(2.9rem, 12vw, 9.5rem)) -1.8rem; rotate: calc(var(--d) * 1deg); scale: 1.08; transition-delay: 0s; }
+
+/* ---------- Juice and drifting fruit ---------- */
+.wet { position: relative; isolation: isolate; overflow: clip; }
+.liquid, .drift { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.liquid canvas { position: sticky; top: 0; display: block; width: 100%; height: 100svh; max-height: 100%; }
+.drift > span { position: absolute; width: calc(var(--w) * 0.62); }
+.drift img { width: 100%; pointer-events: auto; filter: drop-shadow(0 18px 14px rgb(5 44 31 / 0.22)); transition: rotate 0.9s var(--ease-spring), scale 0.9s var(--ease-spring); }
+.drift img:hover { rotate: 200deg; scale: 1.2; }
+html.motion .drift img { animation: float 6s ease-in-out infinite; animation-delay: calc(var(--n) * -1.7s); }
+@media (min-width: 1024px) { .drift > span { width: var(--w); } }
+@supports (animation-timeline: view()) {
+  html.motion .drift > span { animation: parallax linear both; animation-timeline: view(); }
+  html.motion .grow-in { animation: grow-in linear both; animation-timeline: view(); animation-range: entry 10% cover 45%; }
+  html.motion .tube::before { animation: fill linear both; animation-timeline: view(); animation-range: entry 60% cover 62%; }
+}
+.tube { position: relative; }
+.tube::before { content: ""; position: absolute; left: 2.35rem; top: 2rem; bottom: 2rem; width: 0.5rem; border-radius: 9px; background: linear-gradient(#74c043, #f7cf55); transform-origin: top; z-index: 1; }
+.tube > li > span { position: relative; z-index: 2; }
+
+/* Fruit that tumbles in beside the shop title and stays put. */
+.tumble { position: absolute; right: 0; top: -1.5rem; display: flex; align-items: flex-end; height: 11rem; pointer-events: none; }
+.tumble img { width: 8.4rem; margin-left: -2.2rem; pointer-events: auto; filter: drop-shadow(0 14px 10px rgb(5 44 31 / 0.22)); transition: translate 0.6s var(--ease-spring), rotate 0.6s var(--ease-spring); }
+.tumble img:hover { translate: 0 -1.4rem; rotate: 22deg; }
+html.motion .tumble img { animation: tumble 1.3s backwards; animation-delay: calc(var(--n) * 0.13s + 0.1s); }
+@media (max-width: 1023px) { .tumble { position: static; height: 5.5rem; margin-bottom: 1rem; } .tumble img { width: 5.2rem; margin-left: -1.1rem; } .tumble img:first-child { margin-left: -0.5rem; } }
+
+.ribbons { position: relative; height: 11rem; margin-bottom: 4.5rem; }
+.ribbon { position: absolute; left: -4%; width: 108%; overflow: hidden; background: #e0402f; color: #fff; rotate: -2.2deg; top: 3.4rem; box-shadow: var(--shadow-card); }
+.ribbon + .ribbon { background: var(--color-forest); color: var(--color-gold); rotate: 1.8deg; }
+.ribbon > div { display: flex; width: max-content; animation: run 44s linear infinite; }
+.ribbon + .ribbon > div { animation-direction: reverse; }
+.ribbon > div > span { display: flex; flex: none; }
+.ribbon > div > span > span { display: flex; align-items: center; gap: 1.1rem; padding: 0.35rem 0.55rem; font-family: var(--font-display); font-size: clamp(1.4rem, 2.6vw, 2.1rem); white-space: nowrap; }
+.ribbon img { width: 3rem; height: 3rem; object-fit: contain; }
+html.flat .ribbon > div { animation: none; }
+
+::view-transition-group(.morph) { animation-duration: 0.55s; animation-timing-function: var(--ease-soft); }
+
+@keyframes float { 50% { translate: 0 -14px; transform: rotate(9deg); } }
+@keyframes parallax { from { translate: 0 var(--s); } to { translate: 0 calc(var(--s) * -1); } }
+@keyframes grow-in { from { scale: 0.74; rotate: -4deg; opacity: 0.4; } }
+@keyframes fill { from { scale: 1 0; } }
+@keyframes run { to { translate: -50% 0; } }
+@keyframes tumble { 0% { translate: 0 -26rem; rotate: -160deg; animation-timing-function: cubic-bezier(.5,0,.9,.6); } 45% { translate: 0 0; rotate: 0deg; animation-timing-function: cubic-bezier(.1,.5,.4,1); } 64% { translate: 0 -3.6rem; rotate: 12deg; animation-timing-function: cubic-bezier(.6,0,.9,.5); } 80% { translate: 0 0; rotate: 0deg; animation-timing-function: cubic-bezier(.1,.5,.4,1); } 90% { translate: 0 -0.8rem; } }

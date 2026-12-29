@@ -1,13 +1,16 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import { joinList, sendMessage, type FormState } from "@/app/actions";
 import { copy } from "@/content/en";
+import { fruitRain } from "@/fx/events";
 import { useMarket } from "./store";
 
 function Hidden() {
   return <><input type="hidden" name="market" value={useMarket()} /><input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" /></>;
 }
+/** Says what happened, and celebrates when it worked. */
 function Answer({ state }: { state: FormState }) {
+  useEffect(() => { if (state?.ok) fruitRain(); }, [state]);
   return <p role="status" className={`min-h-6 text-sm ${state?.ok ? "text-gold" : "text-[#ffb9aa]"}`}>{state?.text}</p>;
 }
 

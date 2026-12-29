@@ -20,7 +20,7 @@ export function CartView({ items }: { items: Item[] }) {
     <div className="mt-10 grid items-start gap-8 lg:grid-cols-[1.5fr_1fr]">
       <ul className="grid gap-4">
         {rows.map(({ item, quantity, total, enough }) => (
-          <li key={item.sku} className="card swap flex flex-wrap items-center gap-x-5 gap-y-3 p-5">
+          <li key={item.sku} data-juice={item.model ?? "mango"} className="card swap flex flex-wrap items-center gap-x-5 gap-y-3 p-5">
             <Image src={item.image} alt="" width={160} height={192} sizes="110px" className="h-24 w-24 flex-none object-contain" />
             <div className="min-w-44 flex-1">
               <h2 className="text-xl"><Link href={`/shop/${item.slug}`} className="hover:underline">{item.name}</Link></h2>
@@ -36,7 +36,7 @@ export function CartView({ items }: { items: Item[] }) {
       <aside className="dark rounded-[2rem] p-7 shadow-deep lg:sticky lg:top-24">
         <h2 className="text-3xl text-gold">{c.summary}</h2>
         <dl className="mt-6 grid gap-3 tabular-nums [&>div]:flex [&>div]:justify-between [&>div]:gap-4">
-          <div><dt className="text-mint">{c.subtotal}</dt><dd className="text-xl font-semibold">{formatMoney(subtotal, market)}</dd></div>
+          <div><dt className="text-mint">{c.subtotal}</dt><dd key={subtotal} className="swap text-xl font-semibold">{formatMoney(subtotal, market)}</dd></div>
           <div><dt className="text-mint">{c.delivery}</dt><dd>{c.deliveryNote}</dd></div>
         </dl>
         <button type="button" className="btn mt-7 w-full" disabled>{c.checkout}</button>
