@@ -27,3 +27,13 @@ export function fruitRain(count = 22) {
     ], { duration: 2300 + Math.random() * 700, delay: Math.random() * 650, fill: "backwards" }).finished.catch(() => undefined).finally(() => img.remove());
   }
 }
+
+export type Ripple = { x: number; y: number; force: number };
+
+/** A drop fell onto the liquid edge of a section. */
+export const rippleAt = (detail: Ripple) => dispatchEvent(new CustomEvent("veyra:ripple", { detail }));
+export function onRipple(run: (ripple: Ripple) => void) {
+  const listen = (e: Event) => run((e as CustomEvent<Ripple>).detail);
+  addEventListener("veyra:ripple", listen);
+  return () => removeEventListener("veyra:ripple", listen);
+}

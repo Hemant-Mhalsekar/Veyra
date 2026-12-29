@@ -4,18 +4,16 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { copy } from "@/content/en";
 import type { Item } from "@/lib/catalogue-query";
-import { Juice, type JuiceName } from "@/fx/juice";
+import { Juice } from "@/fx/juice";
 import type { StoryScene } from "@/three/story-scene";
 import type { Flavour } from "@/three/kit";
 import { AddButton } from "./add-button";
 import { Reveal } from "./reveal";
+import { SceneFruit, type SceneFruitHandle } from "./scene-fruit";
 import { Icon, Letters, Price } from "./ui";
 
 const LENGTH = [1.7, 2.6, 2.4, 2.8, 3.3, 1.5]; // how long each scene lasts, in screen heights
 const LOADER = ["mango-chunk", "apple-dice", "kiwi-chip", "pineapple-chunk", "banana-chip"];
-/** The juice colours behind each scene. */
-const COLOURS: JuiceName[][] = [["mango", "kiwi", "apple", "pineapple"], ["mango", "pineapple"], ["mango", "apple", "kiwi", "pineapple"], ["kiwi", "mixed", "pineapple"], ["pineapple", "apple", "kiwi", "mango"]];
-const PICKED: Record<string, JuiceName[]> = { apple: ["banana", "mango"], kiwi: ["pineapple", "banana"], mango: ["banana", "apple"], pineapple: ["mango", "apple"], banana: ["pineapple", "mango"], mixed: ["kiwi", "pineapple"] };
 const ramp = (x: number, a: number, b: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 function Poster({ src, w, h }: { src: string; w: number; h: number }) {
@@ -23,7 +21,7 @@ function Poster({ src, w, h }: { src: string; w: number; h: number }) {
 }
 
 export function Story({ items }: { items: Item[] }) {
-  const root = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), scene = useRef<StoryScene | null>(null), wet = useRef<HTMLCanvasElement>(null), liquid = useRef<Juice | null>(null);
+  const root = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), scene = useRef<StoryScene | null>(null), wet = useRef<HTMLCanvasElement>(null), fruit = useRef<SceneFruitHandle>(null);
   const [state, setState] = useState<"waiting" | "ready" | "flat">("waiting");
   const [index, setIndex] = useState(0), item = items[index];
   const wash = useRef<HTMLDivElement>(null), flood = useRef<HTMLDivElement>(null);
@@ -32,9 +30,8 @@ export function Story({ items }: { items: Item[] }) {
     const el = root.current, cv = canvas.current;
     if (!el || !cv || !document.documentElement.classList.contains("motion")) return;
     const box = el, view = cv;
-    const juice = wet.current && Juice.supported() ? new Juice(wet.current, COLOURS[0], "cream") : null;
-    liquid.current = juice;
-    let before = scrollY, chapter = 0, live: StoryScene | null = null, frame = 0, last = 0, seen = true, gone = false, t = -1, seenAt = 0;
+    const juice = wet.current && Juice.supported() ? new Juice(wet.current) : null;
+    let chapter = 0, live: StoryScene | null = null, frame = 0, last = 0, seen = true, gone = false, t = -1, seenAt = 0;
     const sections = [...box.querySelectorAll<HTMLElement>(".scene")], copies = sections.map((s) => s.querySelector<HTMLElement>(".scene-copy")!);
     const timed = [...box.querySelectorAll<HTMLElement>("[data-at]")].map((node) => ({ node, at: Number(node.dataset.at) }));
 
@@ -73,23 +70,14 @@ export function Story({ items }: { items: Item[] }) {
       live.t = t;
       live.update(dt);
       paintText();
-      if (juice) {
-        const moved = scrollY - before, now5 = Math.min(5, Math.floor(t + 0.12));
-        before = scrollY;
-        juice.floor = box.getBoundingClientRect().bottom;
-        if (now5 !== chapter) { chapter = now5; juice.colours(now5 < 5 ? COLOURS[now5] : PICKED[live.flavour]); }
-        if (Math.abs(moved) > 0.5 && Math.abs(moved) < 400) juice.scrolled(moved);
-        juice.update(dt);
-      }
+      juice?.update(dt);
+      const scene5 = Math.min(5, Math.floor(t + 0.15));
+      if (scene5 !== chapter) { chapter = scene5; fruit.current?.show(scene5 < 5 ? String(scene5) : live.flavour); }
       if (now - seenAt > 120) { seenAt = now; box.style.cursor = live.hovering(mouse.x, mouse.y) ? "pointer" : ""; }
     };
     const mouse = { x: -1, y: -1 };
-    const move = (e: PointerEvent) => { if (e.pointerType === "mouse") { mouse.x = e.clientX; mouse.y = e.clientY; if (juice) juice.pointer = { ...mouse }; live?.setPointer(e.clientX, e.clientY); } };
-    const click = (e: MouseEvent) => {
-      if ((e.target as HTMLElement).closest("a,button") || !live || live.poke(e.clientX, e.clientY)) return;
-      const colours = chapter < 5 ? COLOURS[chapter] : PICKED[live.flavour];
-      juice?.splash(e.clientX, e.clientY, colours[Math.floor(Math.random() * colours.length)], 1);
-    };
+    const move = (e: PointerEvent) => { if (e.pointerType === "mouse") { mouse.x = e.clientX; mouse.y = e.clientY; live?.setPointer(e.clientX, e.clientY); } };
+    const click = (e: MouseEvent) => { if (!(e.target as HTMLElement).closest("a,button")) live?.poke(e.clientX, e.clientY); };
     const sizes = new ResizeObserver(() => { live?.resize(); juice?.resize(); });
     const near = new IntersectionObserver(([e]) => { seen = e.isIntersecting; });
     const lost = () => { if (!gone) { live?.destroy(); live = scene.current = null; cancelAnimationFrame(frame); setState("flat"); } };
@@ -132,7 +120,8 @@ export function Story({ items }: { items: Item[] }) {
     if (to === index) return;
     setIndex(to);
     scene.current?.pick(items[to].model as Flavour, direction);
-    liquid.current?.colours(PICKED[items[to].model ?? "apple"]);
+    fruit.current?.show(items[to].model ?? "mixed");
+    document.documentElement.style.setProperty("--pick", items[to].colour); // the liquid edge below is this colour too
     const box = flood.current;
     if (!box) return;
     // The new colour spills out from behind the pouch.
@@ -151,6 +140,7 @@ export function Story({ items }: { items: Item[] }) {
       <div className="story-track" aria-hidden><div className="story-view">
         <div ref={wash} className="story-wash dark" />
         <div ref={flood} className="story-wash" style={{ background: items[0].colour, "--cx": "28%", "--cy": "60%" } as React.CSSProperties} suppressHydrationWarning />
+        <SceneFruit ref={fruit} />
         <canvas ref={wet} />
         <canvas ref={canvas} />
       </div></div>

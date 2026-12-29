@@ -33,7 +33,7 @@
 @layer components {
   .wrap { width: min(1200px, 100% - clamp(2.5rem, 10vw, 9rem)); margin-inline: auto; }
   .light { background: linear-gradient(180deg, var(--color-cream), var(--color-sand)); color: var(--color-forest); }
-  .dark { background: radial-gradient(circle at 50% 45%, #0f3527, var(--color-forest) 72%); color: var(--color-cream); }
+  .dark { background: linear-gradient(var(--color-forest), rgb(5 44 31 / 0) 9rem calc(100% - 9rem), var(--color-forest)), radial-gradient(circle at 50% 45%, #0f3527, var(--color-forest) 72%); color: var(--color-cream); }
   .display { font-size: clamp(2.6rem, 6.6vw, 5.9rem); }
   .heading { font-size: clamp(2.15rem, 4.6vw, 4rem); }
   .eyebrow { font-size: 0.8125rem; letter-spacing: 0.05em; font-weight: 500; }
@@ -171,14 +171,26 @@ html.motion .swap { animation: swap 0.6s var(--ease-spring) backwards; }
 /* ---------- Juice and drifting fruit ---------- */
 .wet { position: relative; isolation: isolate; overflow: clip; }
 .liquid, .drift { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.drift { --gap: calc((100% - min(1200px, 100% - clamp(2.5rem, 10vw, 9rem))) / 2); overflow: clip; }
+.story .drift { z-index: 0; }
 .liquid canvas { position: sticky; top: 0; display: block; width: 100%; height: 100svh; max-height: 100%; }
-.drift > span { position: absolute; width: calc(var(--w) * 0.62); }
-.drift img { width: 100%; pointer-events: auto; filter: drop-shadow(0 18px 14px rgb(5 44 31 / 0.22)); transition: rotate 0.9s var(--ease-spring), scale 0.9s var(--ease-spring); }
-.drift img:hover { rotate: 200deg; scale: 1.2; }
-html.motion .drift img { animation: float 6s ease-in-out infinite; animation-delay: calc(var(--n) * -1.7s); }
+.drift > span { position: absolute; left: 0; top: 0; width: calc(var(--w) * 0.6); display: grid; transform: translate(-50%, -50%); will-change: transform; }
+html.flat .drift > span, .drift > span:not([style*="translate3d"]) { left: var(--left); top: var(--top); }
+.drift img { grid-area: 1 / 1; width: 100%; filter: drop-shadow(0 16px 12px rgb(5 44 31 / 0.2)); }
+.drift .far img { filter: blur(1.6px); opacity: 0.8; }
+.drift img + img { opacity: 0; }
 @media (min-width: 1024px) { .drift > span { width: var(--w); } }
+@media (max-width: 1023px) { .drift > .wide-only { display: none; } }
+html.motion .drift.arriving img { animation: drift-in 0.9s var(--ease-soft) backwards; animation-delay: calc(var(--n) * 90ms + 0.12s); }
+html.motion .drift.leaving img { animation: drift-in 0.6s cubic-bezier(.5,0,.8,.4) reverse forwards; animation-delay: calc(var(--n) * 50ms); }
+.lonely img { width: 12rem; filter: drop-shadow(0 26px 18px rgb(5 44 31 / 0.25)); }
+html.motion .lonely img { animation: lonely 5s ease-in-out infinite; }
+
+/* The liquid edge between sections: a sharp vector shape in the exact colour behind it. */
+.edge { position: absolute; left: 0; bottom: -1px; width: 100%; height: 84px; display: block; z-index: -1; pointer-events: none; }
+.edge-hang { top: -1px; bottom: auto; scale: 1 -1; }
+
 @supports (animation-timeline: view()) {
-  html.motion .drift > span { animation: parallax linear both; animation-timeline: view(); }
   html.motion .grow-in { animation: grow-in linear both; animation-timeline: view(); animation-range: entry 10% cover 45%; }
   html.motion .tube::before { animation: fill linear both; animation-timeline: view(); animation-range: entry 60% cover 62%; }
 }
@@ -193,20 +205,21 @@ html.motion .drift img { animation: float 6s ease-in-out infinite; animation-del
 html.motion .tumble img { animation: tumble 1.3s backwards; animation-delay: calc(var(--n) * 0.13s + 0.1s); }
 @media (max-width: 1023px) { .tumble { position: static; height: 5.5rem; margin-bottom: 1rem; } .tumble img { width: 5.2rem; margin-left: -1.1rem; } .tumble img:first-child { margin-left: -0.5rem; } }
 
-.ribbons { position: relative; height: 11rem; margin-bottom: 4.5rem; }
-.ribbon { position: absolute; left: -4%; width: 108%; overflow: hidden; background: #e0402f; color: #fff; rotate: -2.2deg; top: 3.4rem; box-shadow: var(--shadow-card); }
-.ribbon + .ribbon { background: var(--color-forest); color: var(--color-gold); rotate: 1.8deg; }
-.ribbon > div { display: flex; width: max-content; animation: run 44s linear infinite; }
-.ribbon + .ribbon > div { animation-direction: reverse; }
+.ribbon { width: 106%; margin: 0 -3% 4.5rem; overflow: hidden; background: var(--color-forest); color: var(--color-gold); rotate: -1.6deg; box-shadow: var(--shadow-card); }
+.ribbon > div { display: flex; width: max-content; animation: run 48s linear infinite; }
 .ribbon > div > span { display: flex; flex: none; }
-.ribbon > div > span > span { display: flex; align-items: center; gap: 1.1rem; padding: 0.35rem 0.55rem; font-family: var(--font-display); font-size: clamp(1.4rem, 2.6vw, 2.1rem); white-space: nowrap; }
+.ribbon > div > span > span { display: flex; align-items: center; gap: 1.1rem; padding: 0.4rem 0.55rem; font-family: var(--font-display); font-size: clamp(1.4rem, 2.6vw, 2.1rem); white-space: nowrap; }
 .ribbon img { width: 3rem; height: 3rem; object-fit: contain; }
 html.flat .ribbon > div { animation: none; }
 
+::view-transition-group(.shuffle) { animation-duration: 0.7s; animation-timing-function: var(--ease-spring); }
+::view-transition-new(.shuffle):only-child { animation: card-pop 0.6s var(--ease-spring) both; }
+::view-transition-old(.shuffle):only-child { animation: card-pop 0.22s ease-in reverse both; }
 ::view-transition-group(.morph) { animation-duration: 0.55s; animation-timing-function: var(--ease-soft); }
 
-@keyframes float { 50% { translate: 0 -14px; transform: rotate(9deg); } }
-@keyframes parallax { from { translate: 0 var(--s); } to { translate: 0 calc(var(--s) * -1); } }
+@keyframes drift-in { from { translate: var(--off) 2rem; rotate: 80deg; opacity: 0; } }
+@keyframes lonely { 0%, 100% { rotate: -9deg; } 50% { rotate: 9deg; translate: 0 -10px; } }
+@keyframes card-pop { from { opacity: 0; scale: 0.6; } }
 @keyframes grow-in { from { scale: 0.74; rotate: -4deg; opacity: 0.4; } }
 @keyframes fill { from { scale: 1 0; } }
 @keyframes run { to { translate: -50% 0; } }

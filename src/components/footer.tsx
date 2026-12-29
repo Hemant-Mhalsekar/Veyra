@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { copy } from "@/content/en";
 import { Signup } from "./forms";
-import { Liquid } from "./liquid";
 import { MarketSwitch } from "./header";
 import { Logo } from "./ui";
 
@@ -9,7 +8,6 @@ export function Footer() {
   const col = "grid content-start gap-2 text-[0.9375rem] text-mint [&_a:hover]:text-cream";
   return (
     <footer className="wet bg-forest text-cream">
-      <Liquid colours={["kiwi", "mango", "apple", "pineapple"]} />
       <div className="wrap py-14">
         <div className="flex flex-col justify-between gap-6 border-b border-cream/15 pb-10 md:flex-row md:items-center">
           <div><h2 className="text-3xl text-gold">{copy.signup.title}</h2><p className="mt-2 text-mint">{copy.signup.text}</p></div>

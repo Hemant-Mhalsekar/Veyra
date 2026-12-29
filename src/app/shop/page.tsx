@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Drift } from "@/components/drift";
+import { Drift, type Floating } from "@/components/drift";
+import { Edge } from "@/components/edge";
 import { Liquid } from "@/components/liquid";
 import { ProductCard } from "@/components/product-card";
 import { Reveal } from "@/components/reveal";
@@ -10,12 +11,20 @@ import { getCatalogue } from "@/lib/catalogue";
 
 export const metadata: Metadata = { title: "Shop", description: copy.shop.text };
 
+const FLOAT: Floating[] = [
+  { img: "fruit-banana", at: "L", top: 34, size: 128, phone: true },
+  { img: "fruit-pineapple-slice", at: "R", top: 52, size: 118 },
+  { img: "fruit-apple-slice", at: "L", top: 74, size: 112 },
+  { img: "dried-kiwi-chip", at: "R", top: 84, size: 58, far: true },
+];
+
 export default async function Shop() {
   const items = await getCatalogue();
   return (
     <div className="light wet pb-40 pt-16">
-      <Liquid colours={["mango", "apple", "kiwi", "pineapple"]} pool="forest" />
-      <Drift items={[["fruit-banana", "-2%", "38%", 150, 160], ["fruit-pineapple-slice", "93%", "52%", 140, 220], ["fruit-apple-slice", "-1%", "72%", 130, 180]]} />
+      <Liquid />
+      <Drift items={FLOAT} />
+      <Edge colour="var(--color-forest)" />
       <div className="wrap relative">
       <div className="tumble" aria-hidden>{["pineapple", "apple", "mango", "kiwi-half", "banana"].map((f, n) => (
         // eslint-disable-next-line @next/next/no-img-element -- small decorative cutouts, already the right size
