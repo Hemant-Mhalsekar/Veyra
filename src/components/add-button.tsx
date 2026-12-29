@@ -3,7 +3,7 @@ import { useRef } from "react";
 import { copy } from "@/content/en";
 import { cart, useCart, useMarket } from "./store";
 import { MAX_PER_LINE } from "@/lib/cart-logic";
-import { piecesOf } from "@/lib/fruit";
+import { fruitsIn, pieceImage } from "@/lib/fruit";
 import type { Item } from "@/lib/catalogue-query";
 
 const landed = () => dispatchEvent(new Event("veyra:landed"));
@@ -26,9 +26,9 @@ function arc(image: string, from: DOMRect, to: DOMRect, size: number, delay: num
 function fly(button: HTMLElement, item: Pick<Item, "image" | "model">) {
   const bag = document.getElementById("bag");
   if (!bag || !document.documentElement.classList.contains("motion")) return landed();
-  const from = button.getBoundingClientRect(), to = bag.getBoundingClientRect(), pieces = piecesOf(item.model);
+  const from = button.getBoundingClientRect(), to = bag.getBoundingClientRect(), pieces = fruitsIn(item.model).map(pieceImage);
   void arc(item.image, from, to, 92, 0, 0, 70).then(landed);
-  const hops = [-70, 60, -25, 95].map((lean, i) => arc(`/img/${pieces[i % pieces.length]}.webp`, from, to, 40, 90 + i * 75, lean, 30 + i * 24));
+  const hops = [-70, 60, -25, 95].map((lean, i) => arc(pieces[i % pieces.length], from, to, 40, 90 + i * 75, lean, 30 + i * 24));
   void Promise.all(hops).then(landed);
 }
 

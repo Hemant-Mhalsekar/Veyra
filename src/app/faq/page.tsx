@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Drift, type Floating } from "@/components/drift";
+import { FloatingSlices } from "@/components/floating-slices";
 import { Edge } from "@/components/edge";
 import { Faq } from "@/components/faq";
 import { Contact } from "@/components/forms";
@@ -9,16 +9,11 @@ import { copy } from "@/content/en";
 
 export const metadata: Metadata = { title: "FAQ and contact", description: "What is in a pouch, how to keep it crunchy, and how to reach us." };
 
-const FLOAT: Floating[] = [
-  { img: "fruit-pineapple", at: 50, top: 86, size: 140 },
-  { img: "fruit-apple", at: "L", top: 62, size: 112 },
-  { img: "fruit-mango-slice", at: "R", top: 12, size: 112, phone: true },
-];
 
 export default function FaqPage() {
   return (
     <div className="light wet min-h-[88svh] pb-40 pt-16">
-      <Drift items={FLOAT} />
+      <FloatingSlices fruits={["pineapple", "kiwi", "mango", "apple", "banana"]} />
       <Edge colour="var(--color-forest)" />
       <div className="wrap grid items-start gap-14 lg:grid-cols-[1.25fr_1fr]">
       <div><Reveal as="h1" className="heading mb-8"><Letters text={copy.faqTitle} /></Reveal><Faq /></div>

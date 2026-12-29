@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ViewTransition } from "react";
 import { copy } from "@/content/en";
-import { piecesOf } from "@/lib/fruit";
+import { fruitsIn, pieceImage } from "@/lib/fruit";
 import type { Item } from "@/lib/catalogue-query";
 import { AddButton } from "./add-button";
 import { Reveal } from "./reveal";
@@ -12,10 +12,10 @@ import { Price } from "./ui";
 const SPOTS = [["-8.2rem", "-3.4rem", "-40deg"], ["8.2rem", "-3.8rem", "50deg"], ["-9rem", "2.6rem", "30deg"], ["9rem", "2.2rem", "-60deg"], ["-5.2rem", "-7rem", "80deg"], ["5.4rem", "-7.2rem", "-20deg"]];
 
 export function Pieces({ flavour }: { flavour: string | null }) {
-  const kinds = piecesOf(flavour);
+  const kinds = fruitsIn(flavour).map(pieceImage);
   return SPOTS.map(([x, y, r], n) => (
     // eslint-disable-next-line @next/next/no-img-element -- tiny decorative cutouts, already the right size
-    <img key={n} src={`/img/${kinds[n % kinds.length]}.webp`} alt="" loading="lazy" className="piece" style={{ "--x": x, "--y": y, "--r": r, "--n": n } as React.CSSProperties} />
+    <img key={n} src={kinds[n % kinds.length]} alt="" loading="lazy" className="piece" style={{ "--x": x, "--y": y, "--r": r, "--n": n } as React.CSSProperties} />
   ));
 }
 
