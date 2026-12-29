@@ -1,26 +1,43 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
+import { useMemo } from "react";
 import { copy } from "@/content/en";
 import { MAX_PER_LINE, priceCart } from "@/lib/cart-logic";
 import type { Item } from "@/lib/catalogue-query";
 import { formatMoney } from "@/lib/markets";
+import { floatersOf } from "@/lib/fruit";
+import { Drift, type Floating } from "./drift";
 import { Stepper } from "./buy-box";
 import { cart, useCart, useMarket } from "./store";
 
+/** Floats fruit from whatever is in the bag. */
+function BagFruit({ flavours }: { flavours: string }) {
+  const items = useMemo((): Floating[] => {
+    const names = flavours.split(","), one = names.length === 1;
+    return [
+      ...names.map((f, i): Floating => ({ img: floatersOf(f)[one ? 0 : i % 2], at: i % 2 ? "L" : "R", top: [18, 52, 78][i], size: 116, phone: i === 0 })),
+      { img: floatersOf(names[0])[2], at: "L", top: 84, size: 58, far: true },
+    ];
+  }, [flavours]);
+  return <Drift items={items} />;
+}
+
 export function CartView({ items }: { items: Item[] }) {
   const market = useMarket(), { rows, subtotal } = priceCart(useCart(), items, market), c = copy.cart;
+  const inside = rows.map((r) => r.item.model ?? "mixed").slice(0, 3).join();
   if (!rows.length) return (
     <div className="grid place-items-center py-16 text-center">
-      <Image src="/img/pouch-mango.webp" alt="" width={400} height={480} sizes="200px" className="bob w-44 -rotate-6" />
+      <span className="lonely"><Image src="/img/fruit-mango.webp" alt="" width={420} height={420} sizes="220px" /></span>
       <p className="mt-8 text-xl">{c.empty}</p><Link href="/shop" className="btn mt-6">{c.browse}</Link>
     </div>
   );
   return (
     <div className="mt-10 grid items-start gap-8 lg:grid-cols-[1.5fr_1fr]">
+      <BagFruit key={inside} flavours={inside} />
       <ul className="grid gap-4">
         {rows.map(({ item, quantity, total, enough }) => (
-          <li key={item.sku} data-juice={item.model ?? "mango"} className="card swap flex flex-wrap items-center gap-x-5 gap-y-3 p-5">
+          <li key={item.sku} className="card swap flex flex-wrap items-center gap-x-5 gap-y-3 p-5">
             <Image src={item.image} alt="" width={160} height={192} sizes="110px" className="h-24 w-24 flex-none object-contain" />
             <div className="min-w-44 flex-1">
               <h2 className="text-xl"><Link href={`/shop/${item.slug}`} className="hover:underline">{item.name}</Link></h2>

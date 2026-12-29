@@ -4,7 +4,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, ViewTransition } from "react";
 import { BuyBox } from "@/components/buy-box";
-import { Drift } from "@/components/drift";
+import { Drift, type Floating } from "@/components/drift";
+import { Edge } from "@/components/edge";
 import { Liquid } from "@/components/liquid";
 import { PouchStage } from "@/components/pouch-stage";
 import { ProductCard } from "@/components/product-card";
@@ -12,10 +13,8 @@ import { Reveal } from "@/components/reveal";
 import { Letters, Price } from "@/components/ui";
 import { copy } from "@/content/en";
 import { getCatalogue, getItem } from "@/lib/catalogue";
-import type { JuiceName } from "@/fx/juice";
+import { floatersOf } from "@/lib/fruit";
 import type { Flavour } from "@/three/kit";
-
-const SLICE: Record<string, string> = { mango: "mango-slice", apple: "apple-slice", kiwi: "kiwi-half", pineapple: "pineapple-slice", banana: "banana" };
 
 export async function generateStaticParams() {
   return (await getCatalogue()).map(({ slug }) => ({ slug }));
@@ -37,11 +36,18 @@ async function Product({ params }: Pick<PageProps<"/shop/[slug]">, "params">) {
   const p = copy.product, bundle = item.kind === "bundle", flavours = items.filter((i) => i.model);
   const facts = [[bundle ? p.inside : p.ingredients, item.ingredients], [p.weight, bundle ? item.label : `${item.weightG} g`], [p.sugar, "0 g"]];
   const others = items.filter((i) => i.slug !== slug && (i.kind === "bundle" || !bundle ? true : i.model)).slice(0, 3);
+  const [slice, whole, dried] = floatersOf(item.model); // only this fruit floats on its page
+  const float: Floating[] = [
+    { img: slice, at: "R", top: 17, size: 120, phone: true },
+    { img: whole, at: "L", top: 62, size: 116 },
+    { img: dried, at: 50, top: 82, size: 60, far: true },
+  ];
   return (
     <>
-      <div className="light wet pb-36 pt-8" data-juice={item.model ?? "mango"}>
-        <Liquid key={slug} colours={(item.model && item.model !== "mixed" ? [item.model, "pineapple", item.model] : ["mango", "kiwi", "apple", "pineapple"]) as JuiceName[]} pool="forest" />
-        <Drift items={[[`fruit-${SLICE[item.model ?? ""] ?? "mango"}`, "41%", "3%", 100, 60, true], [`fruit-${SLICE[item.model ?? ""] ?? "apple"}`, "93%", "58%", 140, 150], [`fruit-${SLICE[item.model ?? ""] ?? "kiwi-half"}`, "1%", "72%", 90, 120, true]]} />
+      <div className="light wet pb-36 pt-8">
+        <Liquid />
+        <Drift key={slug} items={float} />
+        <Edge colour="var(--color-forest)" />
         <div className="wrap grid items-center gap-10 lg:grid-cols-2">
         <div className="relative">
           <div aria-hidden className="absolute inset-[8%] rounded-full opacity-35 blur-3xl" style={{ background: item.colour }} />
@@ -70,7 +76,7 @@ async function Product({ params }: Pick<PageProps<"/shop/[slug]">, "params">) {
           </dl>
         </div>
       </div></div>
-      <section className="dark wet py-20"><Liquid colours={["mango", "kiwi", "apple"]} /><div className="wrap">
+      <section className="dark wet py-20"><Liquid /><div className="wrap">
         <Reveal as="h2" className="heading mb-10"><Letters text={p.also} /></Reveal>
         <div className="grid gap-8 text-forest sm:grid-cols-2 lg:grid-cols-3">{others.map((o, n) => <ProductCard key={o.slug} item={o} n={n} />)}</div>
       </div></section>

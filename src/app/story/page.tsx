@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Count } from "@/components/count";
-import { Drift } from "@/components/drift";
+import { Drift, type Floating } from "@/components/drift";
+import { Edge } from "@/components/edge";
 import { Liquid } from "@/components/liquid";
 import { PouchStage } from "@/components/pouch-stage";
 import { Reveal } from "@/components/reveal";
@@ -12,13 +13,34 @@ import { copy } from "@/content/en";
 
 export const metadata: Metadata = { title: "Our Story", description: copy.story.text };
 
+const HERO: Floating[] = [
+  { img: "fruit-apple", at: "L", top: 16, size: 116 },
+  { img: "fruit-banana", at: "R", top: 74, size: 126, phone: true },
+  { img: "fruit-pineapple-slice", at: 49, top: 14, size: 62, far: true },
+];
+// These start fresh and flip into their freeze-dried selves on the way up the screen.
+const HOW: Floating[] = [
+  { img: "fruit-kiwi-half", at: "R", top: 22, size: 112, phone: true, dry: "dried-kiwi-chip" },
+  { img: "fruit-banana", at: "L", top: 80, size: 116, dry: "dried-banana-chip" },
+];
+const ORCHARD: Floating[] = [
+  { img: "fruit-mango-slice", at: "L", top: 26, size: 112, dry: "dried-mango-chunk" },
+  { img: "fruit-apple-slice", at: "R", top: 52, size: 112, phone: true, dry: "dried-apple-dice" },
+  { img: "fruit-pineapple-slice", at: "L", top: 82, size: 108, dry: "dried-pineapple-chunk" },
+];
+const HOMES: Floating[] = [
+  { img: "fruit-pineapple", at: 88, top: 20, size: 150, phone: true },
+  { img: "fruit-mango", at: "L", top: 78, size: 112 },
+];
+
 export default function OurStory() {
   const s = copy.story;
   return (
     <>
       <section className="light wet pb-32 pt-12">
-        <Liquid colours={["mango", "kiwi", "apple", "pineapple"]} pool="forest" />
-        <Drift items={[["fruit-apple", "44%", "76%", 120, 130, true], ["fruit-pineapple-slice", "92%", "10%", 120, 90]]} /><div className="wrap grid items-center gap-10 lg:grid-cols-2">
+        <Liquid />
+        <Drift items={HERO} />
+        <Edge colour="var(--color-forest)" /><div className="wrap grid items-center gap-10 lg:grid-cols-2">
         <div>
           <Reveal as="h1" className="display"><Letters text={s.title} /></Reveal>
           <Reveal n={3} className="rise mt-6 max-w-lg text-lg text-moss">{s.text}</Reveal>
@@ -28,8 +50,8 @@ export default function OurStory() {
       </div></section>
 
       <section id="how" className="dark wet scroll-mt-16 pb-40 pt-24">
-        <Liquid colours={["kiwi", "mixed", "pineapple"]} pool="cream" />
-        <Drift items={[["fruit-kiwi-half", "93%", "6%", 130, 170, true], ["dried-kiwi-chip", "46%", "82%", 90, 120]]} /><div className="wrap grid items-center gap-12 lg:grid-cols-2">
+        <Drift items={HOW} />
+        <Edge colour="var(--color-cream)" /><div className="wrap grid items-center gap-12 lg:grid-cols-2">
         <Reveal className="rise"><Image src="/img/kiwi-macro.webp" alt="Close-up of a kiwi slice, lit from behind" width={1376} height={768} sizes="(max-width: 1024px) 90vw, 620px" className="grow-in aspect-[5/4] w-full rounded-[2rem] object-cover" /></Reveal>
         <div>
           <Reveal as="h2" className="heading"><Letters text={s.science.title} tone="fresh" /></Reveal>
@@ -41,8 +63,8 @@ export default function OurStory() {
       </div></section>
 
       <section className="light wet pb-40 pt-24">
-        <Liquid colours={["apple", "mango", "kiwi", "pineapple"]} pool="forest" />
-        <Drift items={[["fruit-mango", "48%", "3%", 130, 150], ["fruit-banana", "90%", "70%", 140, 120]]} /><div className="wrap">
+        <Drift items={ORCHARD} />
+        <Edge colour="var(--color-forest)" /><div className="wrap">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end"><Reveal as="h2" className="heading"><Letters text={s.morph.title} /></Reveal><p className="max-w-sm text-moss">{s.morph.text}</p></div>
         <Reveal className="rise mt-10"><Image src="/img/fresh-to-dried.webp" alt="Whole apple, mango and kiwi on the left turning into dried slices and cubes on the right" width={1376} height={768} sizes="(max-width: 1280px) 95vw, 1280px" className="grow-in w-full rounded-[2rem] object-cover max-sm:aspect-[4/3] sm:aspect-[21/9]" /></Reveal>
         <dl className="mt-12 grid grid-cols-2 gap-8 lg:grid-cols-4">{s.facts.map((f) => (
@@ -51,11 +73,10 @@ export default function OurStory() {
       </div></section>
 
       <section className="dark wet py-24">
-        <Liquid colours={["pineapple", "mango", "apple"]} />
-        <Drift items={[["fruit-pineapple", "86%", "4%", 170, 160, true]]} />
+        <Drift items={HOMES} />
         <div className="wrap">
         <Reveal as="h2" className="heading"><Letters text={s.markets.title} /></Reveal>
-        <div className="mt-10 grid gap-6 md:grid-cols-2">{s.markets.cards.map((c, n) => <Reveal key={c.title} n={n} className="rise"><Tilt data-juice={n ? "mango" : "pineapple"} className="h-full rounded-[2rem] bg-forest-3 p-8"><h3 className="text-3xl text-gold">{c.title}</h3><p className="mt-3 text-mint">{c.text}</p></Tilt></Reveal>)}</div>
+        <div className="mt-10 grid gap-6 md:grid-cols-2">{s.markets.cards.map((c, n) => <Reveal key={c.title} n={n} className="rise"><Tilt className="h-full rounded-[2rem] bg-forest-3 p-8"><h3 className="text-3xl text-gold">{c.title}</h3><p className="mt-3 text-mint">{c.text}</p></Tilt></Reveal>)}</div>
         <Link href="/shop" className="btn mt-10">{s.shop}</Link>
       </div></section>
     </>

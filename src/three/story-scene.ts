@@ -208,7 +208,7 @@ export class StoryScene {
     return FLAVOURS.find((f) => { let o: T.Object3D | null | undefined = first; while (o) { if (o === this.actors.get(`pouch-${f}`)?.root) return true; o = o.parent; } return false; }) ?? null;
   }
   hovering(x: number, y: number) { return this.hit(x, y) !== null; }
-  poke(x: number, y: number) { const f = this.hit(x, y); if (f) this.hop(f); return f !== null; }
+  poke(x: number, y: number) { const f = this.hit(x, y); if (f) this.hop(f); }
 
   resize() {
     const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight;
