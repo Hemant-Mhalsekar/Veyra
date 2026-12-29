@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { onRipple } from "@/fx/events";
+import { onSplash } from "@/fx/events";
 
 const HEIGHT = 84, REST = 46;
 
@@ -60,11 +60,11 @@ export function Edge({ colour, hang = false }: { colour: string; hang?: boolean 
       if (e.isIntersecting) { measure(); last = performance.now(); scroll = scrollY; frame = requestAnimationFrame(loop); }
     });
     const sizes = new ResizeObserver(measure);
-    const stop = onRipple(({ x, y, force }) => {
-      const b = svg.getBoundingClientRect();
-      if (Math.abs(y - b.top - REST) > 90) return;
+    const stop = onSplash(({ x, y, power }) => { // a splash nearby makes waves
+      const b = svg.getBoundingClientRect(), far = Math.abs(y - b.top - REST);
+      if (far > 420) return;
       const at = ((x - b.left) / b.width) * (h.length - 1);
-      for (let i = 0; i < h.length; i++) v[i] += force * Math.exp(-((i - at) ** 2) / 1.3);
+      for (let i = 0; i < h.length; i++) v[i] += 150 * power * (1 - far / 420) * Math.exp(-((i - at) ** 2) / 1.6);
     });
     near.observe(svg);
     sizes.observe(svg);

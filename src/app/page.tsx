@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { AddButton } from "@/components/add-button";
-import { Drift, type Floating } from "@/components/drift";
+import { FloatingSlices } from "@/components/floating-slices";
 import { Edge } from "@/components/edge";
 import { Faq } from "@/components/faq";
 import { Liquid } from "@/components/liquid";
@@ -13,25 +13,6 @@ import { Letters, Price } from "@/components/ui";
 import { copy } from "@/content/en";
 import { getCatalogue } from "@/lib/catalogue";
 
-const DAY: Floating[] = [
-  { img: "fruit-mango", at: "R", top: 17, size: 140, phone: true },
-  { img: "fruit-kiwi-half", at: "L", top: 52, size: 118 },
-  { img: "fruit-apple-slice", at: "R", top: 92, size: 64, far: true },
-];
-const PACKS: Floating[] = [
-  { img: "fruit-pineapple", at: 14, top: 8, size: 150 },
-  { img: "fruit-apple-slice", at: "R", top: 14, size: 116, phone: true },
-  { img: "dried-banana-chip", at: "L", top: 76, size: 58, far: true },
-];
-const CLOSING: Floating[] = [
-  { img: "fruit-apple", at: 11, top: 24, size: 140 },
-  { img: "fruit-mango-slice", at: 89, top: 20, size: 122, phone: true },
-  { img: "fruit-kiwi-half", at: "R", top: 68, size: 62, far: true },
-];
-const ASK: Floating[] = [
-  { img: "fruit-banana", at: 12, top: 36, size: 146 },
-  { img: "fruit-pineapple-slice", at: 88, top: 54, size: 116 },
-];
 const FAN = ["apple", "kiwi", "mango", "pineapple", "banana"];
 
 export default async function Home() {
@@ -45,7 +26,7 @@ export default async function Home() {
 
       <section className="light wet pb-24 pt-36">
         <Liquid />
-        <Drift items={DAY} />
+        <FloatingSlices fruits={["mango", "kiwi", "apple", "pineapple", "banana"]} />
         <Edge colour="var(--pick, #D93829)" hang />
         <Ribbon />
         <div className="wrap">
@@ -69,7 +50,7 @@ export default async function Home() {
 
       <section className="wet bg-sand pb-40 pt-10">
         <Liquid />
-        <Drift items={PACKS} />
+        <FloatingSlices fruits={["pineapple", "apple", "mango", "kiwi", "banana"]} />
         <Edge colour="var(--color-forest)" />
         <div className="wrap">
           <div className="text-center"><Reveal as="h2" className="heading"><Letters text={b.title} /></Reveal><Reveal className="rise mt-3 text-lg text-moss">{b.text}</Reveal></div>
@@ -95,7 +76,7 @@ export default async function Home() {
 
       <section className="dark wet pb-40 pt-28 text-center">
         <Liquid />
-        <Drift items={CLOSING} />
+        <FloatingSlices fruits={["kiwi", "mango", "apple", "pineapple", "banana"]} />
         <Edge colour="var(--color-cream)" />
         <div className="wrap">
           <Reveal as="h2" className="display"><Letters text={closing.title} tone="glow" /></Reveal>
@@ -108,7 +89,7 @@ export default async function Home() {
       </section>
 
       <section className="light wet pb-40 pt-24">
-        <Drift items={ASK} />
+        <FloatingSlices fruits={["banana", "kiwi", "pineapple", "apple", "mango"]} />
         <Edge colour="var(--color-forest)" />
         <div className="wrap max-w-3xl!"><Reveal as="h2" className="heading mb-8 text-center"><Letters text={copy.faqTitle} /></Reveal><Faq limit={4} /></div>
       </section>

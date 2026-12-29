@@ -1,4 +1,4 @@
-import type { JuiceName } from "./juice";
+import type { JuiceName } from "./splat";
 
 export type Splash = { x: number; y: number; flavour: JuiceName; power: number };
 
@@ -10,7 +10,7 @@ export function onSplash(run: (splash: Splash) => void) {
   return () => removeEventListener("veyra:splash", listen);
 }
 
-const FRUIT = ["fruit-apple", "fruit-mango", "fruit-kiwi-half", "fruit-banana", "fruit-pineapple-slice", "fruit-apple-slice", "dried-kiwi-chip", "dried-mango-chunk"];
+const FRUIT = ["slice-kiwi", "slice-mango", "dried-kiwi-chip", "slice-apple", "slice-pineapple", "dried-mango-chunk", "slice-banana", "dried-apple-dice"];
 
 /** A happy shower of fruit from the top of the screen. */
 export function fruitRain(count = 22) {
@@ -26,14 +26,4 @@ export function fruitRain(count = 22) {
       at(floor, 0.84, 0.72, "cubic-bezier(.1,.5,.4,1)"), at(floor - 34, 0.92, 0.79, "cubic-bezier(.6,0,.9,.5)"), at(floor, 1, 0.86, "ease-in"), at(innerHeight + size, 1.05, 1, "linear"),
     ], { duration: 2300 + Math.random() * 700, delay: Math.random() * 650, fill: "backwards" }).finished.catch(() => undefined).finally(() => img.remove());
   }
-}
-
-export type Ripple = { x: number; y: number; force: number };
-
-/** A drop fell onto the liquid edge of a section. */
-export const rippleAt = (detail: Ripple) => dispatchEvent(new CustomEvent("veyra:ripple", { detail }));
-export function onRipple(run: (ripple: Ripple) => void) {
-  const listen = (e: Event) => run((e as CustomEvent<Ripple>).detail);
-  addEventListener("veyra:ripple", listen);
-  return () => removeEventListener("veyra:ripple", listen);
 }

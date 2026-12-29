@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- small decorative cutouts, already the right size */
 const WORDS = ["mango", "crunch", "kiwi", "nothing added", "apple", "crackle", "pineapple", "pure fruit", "banana", "snap"];
-const ICONS = ["fruit-mango", "fruit-kiwi-half", "fruit-apple", "fruit-pineapple-slice", "fruit-banana"];
+const ICONS = ["slice-mango", "slice-kiwi", "slice-apple", "slice-pineapple", "slice-banana"];
 
 export function Ribbon() {
   return (

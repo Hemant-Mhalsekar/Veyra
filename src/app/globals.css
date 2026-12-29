@@ -170,20 +170,14 @@ html.motion .swap { animation: swap 0.6s var(--ease-spring) backwards; }
 
 /* ---------- Juice and drifting fruit ---------- */
 .wet { position: relative; isolation: isolate; overflow: clip; }
-.liquid, .drift { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
-.drift { --gap: calc((100% - min(1200px, 100% - clamp(2.5rem, 10vw, 9rem))) / 2); overflow: clip; }
-.story .drift { z-index: 0; }
-.liquid canvas { position: sticky; top: 0; display: block; width: 100%; height: 100svh; max-height: 100%; }
-.drift > span { position: absolute; left: 0; top: 0; width: calc(var(--w) * 0.6); display: grid; transform: translate(-50%, -50%); will-change: transform; }
-html.flat .drift > span, .drift > span:not([style*="translate3d"]) { left: var(--left); top: var(--top); }
-.drift img { grid-area: 1 / 1; width: 100%; filter: drop-shadow(0 16px 12px rgb(5 44 31 / 0.2)); }
-.drift .far img { filter: blur(1.6px); opacity: 0.8; }
-.drift img + img { opacity: 0; }
-@media (min-width: 1024px) { .drift > span { width: var(--w); } }
-@media (max-width: 1023px) { .drift > .wide-only { display: none; } }
-html.motion .drift.arriving img { animation: drift-in 0.9s var(--ease-soft) backwards; animation-delay: calc(var(--n) * 90ms + 0.12s); }
-html.motion .drift.leaving img { animation: drift-in 0.6s cubic-bezier(.5,0,.8,.4) reverse forwards; animation-delay: calc(var(--n) * 50ms); }
-.lonely img { width: 12rem; filter: drop-shadow(0 26px 18px rgb(5 44 31 / 0.25)); }
+.liquid, .slices { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.blot { position: absolute; display: block; opacity: 0; }
+.slices, .liquid { overflow: clip; user-select: none; }
+.story :is(.slices, .liquid) { z-index: 0; }
+.slice, .cube { position: absolute; left: 0; top: 0; opacity: 0; will-change: transform, opacity; }
+.slice img { width: 100%; filter: drop-shadow(0 10px 9px rgb(5 44 31 / 0.2)); }
+.slice.far img { filter: blur(1.4px); }
+.lonely img { width: 8.5rem; filter: drop-shadow(0 26px 18px rgb(5 44 31 / 0.25)); }
 html.motion .lonely img { animation: lonely 5s ease-in-out infinite; }
 
 /* The liquid edge between sections: a sharp vector shape in the exact colour behind it. */
@@ -200,10 +194,10 @@ html.motion .lonely img { animation: lonely 5s ease-in-out infinite; }
 
 /* Fruit that tumbles in beside the shop title and stays put. */
 .tumble { position: absolute; right: 0; top: -1.5rem; display: flex; align-items: flex-end; height: 11rem; pointer-events: none; }
-.tumble img { width: 8.4rem; margin-left: -2.2rem; pointer-events: auto; filter: drop-shadow(0 14px 10px rgb(5 44 31 / 0.22)); transition: translate 0.6s var(--ease-spring), rotate 0.6s var(--ease-spring); }
+.tumble img { width: 5.6rem; margin-left: 0.7rem; pointer-events: auto; filter: drop-shadow(0 14px 10px rgb(5 44 31 / 0.22)); transition: translate 0.6s var(--ease-spring), rotate 0.6s var(--ease-spring); }
 .tumble img:hover { translate: 0 -1.4rem; rotate: 22deg; }
 html.motion .tumble img { animation: tumble 1.3s backwards; animation-delay: calc(var(--n) * 0.13s + 0.1s); }
-@media (max-width: 1023px) { .tumble { position: static; height: 5.5rem; margin-bottom: 1rem; } .tumble img { width: 5.2rem; margin-left: -1.1rem; } .tumble img:first-child { margin-left: -0.5rem; } }
+@media (max-width: 1023px) { .tumble { position: static; height: 5.5rem; margin-bottom: 1rem; } .tumble img { width: 3.7rem; margin-left: 0.5rem; } }
 
 .ribbon { width: 106%; margin: 0 -3% 4.5rem; overflow: hidden; background: var(--color-forest); color: var(--color-gold); rotate: -1.6deg; box-shadow: var(--shadow-card); }
 .ribbon > div { display: flex; width: max-content; animation: run 48s linear infinite; }
@@ -217,7 +211,6 @@ html.flat .ribbon > div { animation: none; }
 ::view-transition-old(.shuffle):only-child { animation: card-pop 0.22s ease-in reverse both; }
 ::view-transition-group(.morph) { animation-duration: 0.55s; animation-timing-function: var(--ease-soft); }
 
-@keyframes drift-in { from { translate: var(--off) 2rem; rotate: 80deg; opacity: 0; } }
 @keyframes lonely { 0%, 100% { rotate: -9deg; } 50% { rotate: 9deg; translate: 0 -10px; } }
 @keyframes card-pop { from { opacity: 0; scale: 0.6; } }
 @keyframes grow-in { from { scale: 0.74; rotate: -4deg; opacity: 0.4; } }

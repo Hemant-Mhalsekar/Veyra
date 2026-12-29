@@ -62,7 +62,7 @@ export class PouchScene {
     if (!open) return;
     gsap.timeline().to(fx, { sy: 0.87, sx: 1.07, duration: 0.14 }).to(fx, { sy: 1, sx: 1, duration: 0.9, ease: "elastic.out(1.2,0.35)" });
     const at = new T.Vector3(0, 0.95, 0.1);
-    for (const [delay, n, power] of [[0.25, 12, 0.66], [0.5, 10, 0.52]] as const) gsap.delayedCall(delay, () => { if (this.dead) return; this.popper.burst(at, this.pieces, n, power, 0.6); this.splash(0.24, power * 2.4); });
+    for (const [delay, n, power] of [[0.25, 11, 0.5], [0.5, 8, 0.42]] as const) gsap.delayedCall(delay, () => { if (this.dead) return; this.popper.burst(at, this.pieces, n, power, 0.6); this.splash(0.24, power * 2.7); });
   }
   /** Turn to an angle in degrees, the short way round. */
   turn(degrees: number) {

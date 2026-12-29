@@ -124,7 +124,7 @@ export class StoryScene {
       const fx = this.actors.get(`pouch-${ROW[slot]}`)!.fx;
       gsap.fromTo(fx, { y: 4.4, rz: (slot - 2) * 0.35 }, { y: 0, rz: 0, duration: 1.15, delay: n * 0.11, ease: "bounce.out" });
       gsap.timeline({ delay: n * 0.11 + 0.41 })
-        .call(() => { const { x, y } = this.actors.get(`pouch-${ROW[slot]}`)!.root.position; if (this.t < 0.4) this.splash(x, y - 0.75, 0, ROW[slot], n ? 0.95 : 1.4); })
+        .call(() => { const { x, y } = this.actors.get(`pouch-${ROW[slot]}`)!.root.position; if (this.t < 0.4) this.splash(x, y - 0.75, 0, ROW[slot], n ? 0.8 : 1.1); })
         .to(fx, { sy: 0.84, sx: 1.1, duration: 0.09, ease: "power2.out" })
         .to(fx, { sy: 1, sx: 1, duration: 0.9, ease: "elastic.out(1.1,0.35)" });
     });
@@ -137,10 +137,9 @@ export class StoryScene {
   /** Big moments in the story splash once each time you scroll forward past them. */
   private moments() {
     const { t, before, wide } = this, passed = (at: number) => before < at && t >= at && t - before < 0.5;
-    if (passed(2.08)) this.splash(wide ? 2.05 : 0, wide ? 0 : -0.5, 0, "mixed", 1.7);
-    if (passed(2.2)) { this.splash(wide ? 1.3 : -0.4, wide ? 0.5 : 0, 0, "mango", 1.2); this.splash(wide ? 2.8 : 0.5, wide ? 0.6 : 0.1, 0, "apple", 1.1); }
-    if (passed(2.9)) this.splash(wide ? -2 : 0, wide ? -0.2 : 0.2, 0, "kiwi", 2);
-    (["apple", "mango", "kiwi", "banana", "pineapple"] as const).forEach((f, j) => { if (passed(4.14 + j * 0.1)) this.splash(0, wide ? -0.4 : 0, 0, f, 1.15); });
+    if (passed(2.08)) this.splash(wide ? 2.05 : 0, wide ? 0 : -0.5, 0, "mixed", 1.6);
+    if (passed(2.9)) this.splash(wide ? -2 : 0, wide ? -0.2 : 0.2, 0, "kiwi", 1.9);
+    (["apple", "mango", "kiwi", "banana", "pineapple"] as const).forEach((f, j) => { if (passed(4.14 + j * 0.1)) this.splash(0, wide ? -0.4 : 0, 0, f, 0.9); });
     this.before = t;
   }
   private hop(f: Flavour) {
@@ -166,7 +165,7 @@ export class StoryScene {
       .to(a.fx, { sy: 0.86, sx: 1.07, duration: 0.16, ease: "power2.out" })
       .to(this.tap, { open: 1, duration: 0.45, ease: "power2.out" })
       .to(a.fx, { sy: 1, sx: 1, duration: 0.9, ease: "elastic.out(1.2,0.35)" }, "<")
-      .call(() => { const m = mouth(); this.popper.burst(m, driedFor("mango"), 8, 1.1); this.splash(m.x, m.y, 0, "mango", 1.6); }, [], "<.1")
+      .call(() => { const m = mouth(); this.popper.burst(m, driedFor("mango"), 8, 1.1); this.splash(m.x, m.y, 0, "mango", 1.2); }, [], "<.1")
       .call(() => this.popper.burst(mouth(), driedFor("mango"), 8, 0.8), [], "<.25")
       .to(this.tap, { open: 0, duration: 0.6, ease: "power2.inOut" }, "+=1");
   }
@@ -189,7 +188,7 @@ export class StoryScene {
       gsap.to(into.fx, { rz: 0, ry: 0, duration: 0.8, delay: 0.12, ease: "back.out(1.6)" });
       gsap.timeline({ delay: 0.45 }).to(into.fx, { sy: 0.84, sx: 1.1, duration: 0.09 }).to(into.fx, { sy: 1, sx: 1, duration: 0.9, ease: "elastic.out(1.1,0.35)" });
       const { x, y } = this.pickSpot();
-      gsap.delayedCall(0.46, () => { if (this.dead) return; this.popper.burst(new T.Vector3(x, y - 0.6, 0.4), driedFor(next), this.lite ? 6 : 10, 0.9); this.splash(x, y - 0.9, 0, SPILL[next], 1.7); });
+      gsap.delayedCall(0.46, () => { if (this.dead) return; this.popper.burst(new T.Vector3(x, y - 0.6, 0.4), driedFor(next), this.lite ? 6 : 10, 0.9); this.splash(x, y - 0.9, 0, SPILL[next], 1.3); });
     }
   }
   private leaving: Flavour | null = null;
@@ -208,7 +207,8 @@ export class StoryScene {
     return FLAVOURS.find((f) => { let o: T.Object3D | null | undefined = first; while (o) { if (o === this.actors.get(`pouch-${f}`)?.root) return true; o = o.parent; } return false; }) ?? null;
   }
   hovering(x: number, y: number) { return this.hit(x, y) !== null; }
-  poke(x: number, y: number) { const f = this.hit(x, y); if (f) this.hop(f); }
+  /** Returns true when a pouch was hit. */
+  poke(x: number, y: number) { const f = this.hit(x, y); if (f) this.hop(f); return f !== null; }
 
   resize() {
     const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight;
@@ -309,11 +309,11 @@ export class StoryScene {
     const amount = ramp(t, 2.98, 3.12) * (1 - ramp(t, 3.46, 3.6));
     this.drops.visible = amount > 0.01;
     if (this.drops.visible) {
-      const m = new T.Matrix4();
+      const m = new T.Matrix4(), q = new T.Quaternion(), z = new T.Vector3(0, 0, 1);
       for (let i = 0; i < this.drops.count; i++) {
-        const life = (clock * (0.16 + ((i * 0.37) % 1) * 0.14) + i * 0.618) % 1, angle = i * 2.399, r = at.s * (0.55 + life * 1.05);
-        const size = (0.018 + ((i * 0.71) % 1) * 0.045) * Math.sin(life * Math.PI) * amount * (wide ? 1 : 0.7);
-        m.makeScale(size, size * 1.15, size).setPosition(at.x + Math.cos(angle) * r, at.y + Math.sin(angle) * r * 0.9 + life * life * 1.1, 0.5 + Math.sin(i) * 0.4);
+        const life = (clock * (0.2 + ((i * 0.37) % 1) * 0.16) + i * 0.618) % 1, angle = i * 2.399, r = at.s * (0.72 + life * 0.75);
+        const size = (0.006 + ((i * 0.71) % 1) * 0.012) * Math.sin(life * Math.PI) * amount * (wide ? 1 : 0.8);
+        m.compose(new T.Vector3(at.x + Math.cos(angle) * r, at.y + Math.sin(angle) * r + life * life * 0.5, 0.1), q.setFromAxisAngle(z, angle), new T.Vector3(size * 5, size, size));
         this.drops.setMatrixAt(i, m);
       }
       this.drops.instanceMatrix.needsUpdate = true;

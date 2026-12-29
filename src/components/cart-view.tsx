@@ -1,40 +1,27 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo } from "react";
 import { copy } from "@/content/en";
 import { MAX_PER_LINE, priceCart } from "@/lib/cart-logic";
 import type { Item } from "@/lib/catalogue-query";
 import { formatMoney } from "@/lib/markets";
-import { floatersOf } from "@/lib/fruit";
-import { Drift, type Floating } from "./drift";
+import { fruitsIn } from "@/lib/fruit";
+import { FloatingSlices } from "./floating-slices";
 import { Stepper } from "./buy-box";
 import { cart, useCart, useMarket } from "./store";
 
-/** Floats fruit from whatever is in the bag. */
-function BagFruit({ flavours }: { flavours: string }) {
-  const items = useMemo((): Floating[] => {
-    const names = flavours.split(","), one = names.length === 1;
-    return [
-      ...names.map((f, i): Floating => ({ img: floatersOf(f)[one ? 0 : i % 2], at: i % 2 ? "L" : "R", top: [18, 52, 78][i], size: 116, phone: i === 0 })),
-      { img: floatersOf(names[0])[2], at: "L", top: 84, size: 58, far: true },
-    ];
-  }, [flavours]);
-  return <Drift items={items} />;
-}
-
 export function CartView({ items }: { items: Item[] }) {
   const market = useMarket(), { rows, subtotal } = priceCart(useCart(), items, market), c = copy.cart;
-  const inside = rows.map((r) => r.item.model ?? "mixed").slice(0, 3).join();
+  const inside = [...new Set(rows.flatMap((r) => fruitsIn(r.item.model)))]; // slices of what is in the bag
   if (!rows.length) return (
     <div className="grid place-items-center py-16 text-center">
-      <span className="lonely"><Image src="/img/fruit-mango.webp" alt="" width={420} height={420} sizes="220px" /></span>
+      <span className="lonely"><Image src="/img/slice-mango.webp" alt="" width={250} height={320} sizes="220px" /></span>
       <p className="mt-8 text-xl">{c.empty}</p><Link href="/shop" className="btn mt-6">{c.browse}</Link>
     </div>
   );
   return (
     <div className="mt-10 grid items-start gap-8 lg:grid-cols-[1.5fr_1fr]">
-      <BagFruit key={inside} flavours={inside} />
+      <FloatingSlices key={inside.join()} fruits={inside} />
       <ul className="grid gap-4">
         {rows.map(({ item, quantity, total, enough }) => (
           <li key={item.sku} className="card swap flex flex-wrap items-center gap-x-5 gap-y-3 p-5">
