@@ -9,32 +9,28 @@ import { askToPay, loadRazorpay } from "@/fx/razorpay";
 import { priceCart } from "@/lib/cart-logic";
 import type { Item } from "@/lib/catalogue-query";
 import { formatMoney } from "@/lib/markets";
-import { ADDRESS, checkoutSchema, CONTACT, deliveryFee, DIAL, type Field } from "@/lib/order";
-import { cart, orderBook, useCart, useMarket } from "./store";
+import { ADDRESS, checkoutSchema, CONTACT, deliveryFee, DIAL } from "@/lib/order";
+import { FieldInput as Input } from "./field-input";
+import { cart, loadMe, orderBook, useCart, useMarket, useMe } from "./store";
 
 type Errors = Record<string, string>;
 
-function Input({ field, error, prefix }: { field: Field; error?: string; prefix?: string }) {
-  const id = `f-${field.name}`;
-  return (
-    <div className={field.wide ? "sm:col-span-2" : ""}>
-      <label htmlFor={id} className="text-sm font-semibold">{field.label}{field.optional && <span className="font-normal text-moss"> ({copy.checkout.optional})</span>}</label>
-      <div className="relative mt-1.5">
-        {prefix && <span className="absolute inset-y-0 left-4 grid place-items-center text-moss">{prefix}</span>}
-        <input id={id} name={field.name} autoComplete={field.autoComplete} inputMode={field.inputMode} maxLength={120} required={!field.optional} aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-e` : undefined} className={`field-light ${prefix ? "pl-16" : ""}`} />
-      </div>
-      {error && <p id={`${id}-e`} className="swap mt-1 text-sm font-semibold text-[#9c2f1b]">{error}</p>}
-    </div>
-  );
-}
-
 export function Checkout({ items, pays }: { items: Item[]; pays: boolean }) {
-  const market = useMarket(), bag = useCart(), router = useRouter(), c = copy.checkout, [errors, setErrors] = useState<Errors>({}), [busy, setBusy] = useState(false), [problem, setProblem] = useState(""), [stage, setStage] = useState(""), [pending, setPending] = useState(""), request = useRef({ id: "", what: "" });
+  const market = useMarket(), bag = useCart(), router = useRouter(), c = copy.checkout, [errors, setErrors] = useState<Errors>({}), [busy, setBusy] = useState(false), [problem, setProblem] = useState(""), [stage, setStage] = useState(""), [pending, setPending] = useState(""), request = useRef({ id: "", what: "" }), me = useMe(), formRef = useRef<HTMLFormElement>(null);
   const { rows, subtotal, ok } = priceCart(bag, items, market), fee = deliveryFee(subtotal, market);
 
   // Next keeps this page alive in the background, so leaving it has to reset it for the next order.
   useEffect(() => () => { request.current = { id: "", what: "" }; setBusy(false); }, []);
   useEffect(() => { if (pays) loadRazorpay().catch(() => undefined); }, [pays]); // tried again when paying
+  // Fills in what the profile knows, and never touches something already typed. The phone number changes with the country.
+  useEffect(() => {
+    if (!me) return;
+    const known: Record<string, string> = { name: me.name, email: me.email, ...me.saved[market] }, others = Object.entries(me.saved).filter(([m]) => m !== market).map(([, s]) => s.phone);
+    for (const input of formRef.current?.querySelectorAll("input") ?? []) {
+      if (input.name === "phone" && others.includes(input.value)) input.value = "";
+      if (!input.value && known[input.name]) input.value = known[input.name];
+    }
+  }, [me, market, rows.length]);
   const show = (form: HTMLFormElement, found: Errors) => {
     setErrors(found);
     [...form.querySelectorAll("input")].find((i) => found[i.name])?.focus();
@@ -51,11 +47,11 @@ export function Checkout({ items, pays }: { items: Item[]; pays: boolean }) {
     setErrors({});
     setBusy(true);
     setProblem("");
-    const order = { market, form: Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, String(v)])), bag: rows.map((r) => ({ sku: r.item.sku, quantity: r.quantity })), total: subtotal + fee };
+    const order = { market, form: Object.fromEntries([...new FormData(form)].filter(([k]) => k !== "save").map(([k, v]) => [k, String(v)])), bag: rows.map((r) => ({ sku: r.item.sku, quantity: r.quantity })), total: subtotal + fee };
     // The same id for every retry, so one checkout makes one order. A changed bag or address is a new order that replaces the old try.
     const what = JSON.stringify(order), before = request.current, replaces = before.id && before.what !== what ? before.id : undefined;
     if (before.what !== what) request.current = { id: crypto.randomUUID(), what };
-    const result = await placeOrder({ requestId: request.current.id, replaces, ...order })
+    const result = await placeOrder({ requestId: request.current.id, replaces, save: new FormData(form).has("save"), ...order })
       .catch(() => ({ ok: false as const, late: false, text: copy.form.failed, fields: undefined }));
     const stop = (text: string) => { setBusy(false); setProblem(text); };
     if (!result.ok) {
@@ -77,6 +73,7 @@ export function Checkout({ items, pays }: { items: Item[]; pays: boolean }) {
       if (state !== "paid") { request.current = { id: "", what: "" }; if (state === "waiting") cart.clear(); setPending(state === "waiting" ? result.pay.number : ""); return stop(state === "refunded" ? c.refunded : ""); }
     }
     orderBook.add(result.order);
+    if (me) loadMe();
     router.push("/order-confirmed");
     cart.clear();
   };
@@ -85,9 +82,10 @@ export function Checkout({ items, pays }: { items: Item[]; pays: boolean }) {
   if (!rows.length && !busy) return <div className="py-20 text-center"><p className="text-xl">{copy.cart.empty}</p><Link href="/shop" className="btn mt-6">{copy.cart.browse}</Link></div>;
   const card = "card p-6 sm:p-8", step = "grid size-9 flex-none place-items-center rounded-full bg-forest font-bold text-gold";
   return (
-    <form onSubmit={submit} noValidate className="mt-10 grid items-start gap-8 lg:grid-cols-[1.4fr_1fr]">
+    <form ref={formRef} onSubmit={submit} noValidate className="mt-10 grid items-start gap-8 lg:grid-cols-[1.4fr_1fr]">
       <div className="grid gap-5">
         <p className="rounded-2xl bg-gold/30 px-5 py-4 leading-snug"><strong>{c.demoTitle}</strong> {c.demo}</p>
+        {me === null && <p className="px-1 text-moss">{c.member} <Link href="/account" className="font-semibold text-forest underline underline-offset-4">{copy.account.signin}</Link></p>}
         <fieldset className={card}>
           <legend className="float-left flex items-center gap-3 font-display text-2xl"><span className={step}>1</span>{c.contact}</legend>
           <div className="clear-both grid gap-4 pt-5 sm:grid-cols-2">{CONTACT.map((f) => <Input key={f.name} field={f} error={errors[f.name]} prefix={f.name === "phone" ? DIAL[market] : undefined} />)}</div>
@@ -96,6 +94,7 @@ export function Checkout({ items, pays }: { items: Item[]; pays: boolean }) {
           <legend className="float-left flex items-center gap-3 font-display text-2xl"><span className={step}>2</span>{c.address}</legend>
           <div className="clear-both grid gap-4 pt-5 sm:grid-cols-2">{ADDRESS[market].map((f) => <Input key={f.name} field={f} error={errors[f.name]} />)}</div>
           <p className="mt-4 text-sm text-moss">{c.other}</p>
+          {me && <label className="mt-3 flex min-h-11 items-center gap-3 font-semibold"><input type="checkbox" name="save" defaultChecked className="size-5 accent-[#0e2f22]" />{c.save}</label>}
         </fieldset>
         <section className={card}><h2 className="flex items-center gap-3 text-2xl"><span className={step}>3</span>{c.payment}</h2><p className="mt-4 text-moss">{pays ? c.payTest : c.payNote}</p></section>
       </div>

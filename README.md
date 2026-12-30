@@ -26,6 +26,10 @@ npm run db:setup
 
 Put `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` in `.env.local` and in Vercel (see `.env.example`), and point a test-mode webhook at `/api/razorpay/webhook` with the events `order.paid`, `payment.captured`, `payment.failed`, `refund.processed` and `refund.failed`. Live keys are refused on purpose. Without keys, every order counts as paid.
 
+## Email sign-in codes (Brevo)
+
+Put `BREVO_API_KEY` and `BREVO_SENDER` (an address verified in Brevo) in `.env.local` and in Vercel. Without them, `npm run dev` prints the code in the terminal. Vercel has no fixed address, so turn off "Blocking unauthorized IP addresses" for API keys in Brevo.
+
 ## Commands
 
 | Command | What it does |
@@ -44,6 +48,7 @@ Put `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` in `.
 - **Stock lives in dated batches.** Expired batches are never sold. A bundle has no stock of its own, it is limited by its scarcest pouch.
 - **Orders** (`src/db/orders.ts`). The server checks the form, price and stock again, then holds the pouches for 15 minutes, soonest-expiring batch first. An unpaid hold simply runs out, so nothing has to clean it up. Batches are locked while an order is made, so the last pouch is never sold twice, and pressing the button twice makes one order.
 - **Payments** (`src/db/payments.ts`). The browser and Razorpay's webhook both report a payment, in any order, and both end in the same function. It reads the payment back from Razorpay, checks the amount, and can safely run many times. A payment that arrives after the pouches are gone is refunded. If the account cannot take dinars, Kuwait orders are charged in rupees at a fixed sample rate.
+- **Sign-in** (`src/db/customers.ts`). A 6-digit code by email, no passwords. A code works once, for 10 minutes, for 5 guesses, and only in the browser that asked for it. Codes and sign-in tokens are stored as fingerprints. Codes are limited per email, per connection and per day. Pages stay static and ask `/api/me` who is signed in.
 - **Three.js and GSAP.** The home story is a function of one scroll number (`src/three/story-scene.ts`), so it plays backwards exactly. Phones get lighter materials. Visitors who prefer less motion, or whose browser has no 3D, get the same story as still pictures.
 
 - **Phones have their own home page** (`src/components/phone`): swipe a pouch to change flavour, tear it open, rub a kiwi until it is freeze-dried, tilt a tray of pieces, flick cards. Every gesture also has a button, and normal scrolling always works.
@@ -63,4 +68,4 @@ public/models    3D models
 
 ## Not built yet
 
-Customer sign-in and the admin dashboard. The courier on the tracking page is simulated.
+The admin dashboard. The courier on the tracking page is simulated.

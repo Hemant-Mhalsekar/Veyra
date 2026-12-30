@@ -2,6 +2,7 @@
 import { updateTag } from "next/cache";
 import { z } from "zod";
 import { getDb, hasDatabase } from "@/db";
+import { saveDetails } from "@/db/customers";
 import { createOrder, findOrder, payOrder, type Problem } from "@/db/orders";
 import { gatewayOrderOf, settle, startPayment } from "@/db/payments";
 import { messages, subscribers } from "@/db/schema";
@@ -10,6 +11,7 @@ import { CATALOGUE_TAG } from "@/lib/catalogue";
 import { MARKET_CODES } from "@/lib/markets";
 import { checkoutSchema, placeShape, tidyNumber, type Order, type PlaceInput, type PlaceResult } from "@/lib/order";
 import { checkPayment, keyId, paymentsOn } from "@/lib/razorpay";
+import { currentCustomer } from "@/lib/session";
 
 export type FormState = { ok: boolean; text: string; fields?: string[] } | null;
 
@@ -60,7 +62,7 @@ const why = (p: Problem) => {
 export async function placeOrder(input: PlaceInput): Promise<PlaceResult> {
   const sent = placeShape.safeParse(input);
   if (!sent.success) return { ok: false, text: copy.form.failed };
-  const { market, form, bag, total, requestId, replaces } = sent.data, checked = checkoutSchema(market).safeParse(form);
+  const { market, form, bag, total, requestId, replaces, save } = sent.data, checked = checkoutSchema(market).safeParse(form);
   if (!checked.success) return { ok: false, text: copy.checkout.fix, fields: Object.fromEntries(checked.error.issues.map((i) => [String(i.path[0]), i.message]).reverse()) };
   if (closed()) return { ok: false, text: copy.form.closed };
   try {
@@ -68,6 +70,10 @@ export async function placeOrder(input: PlaceInput): Promise<PlaceResult> {
     if ("problem" in saved) {
       updateTag(CATALOGUE_TAG); // the page was showing an old price or stock number
       return { ok: false, late: saved.problem === "late", text: why(saved) };
+    }
+    if (save) {
+      // A profile that cannot be saved must never stop an order.
+      try { const who = await currentCustomer(); if (who) await saveDetails(db, who.id, market, checked.data); } catch (error) { console.error("Could not save details from checkout", error); }
     }
     if (saved.status !== "awaiting_payment") return { ok: true, order: saved.order }; // paid already, and the browser missed the answer
     if (paymentsOn()) {

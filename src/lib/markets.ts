@@ -22,3 +22,6 @@ export function formatMoney(amount: number, market: Market): string {
   if (market === "kw") return `${sign}${whole.toLocaleString("en-US")}.${String(rest).padStart(3, "0")} KWD`;
   return `${sign}₹${whole.toLocaleString("en-IN")}${rest ? `.${String(rest).padStart(2, "0")}` : ""}`;
 }
+
+/** A cookie the page can read. It only means "someone may be signed in", the real sign-in cookie is hidden from scripts. */
+export const SIGNED_IN = "veyra_in";

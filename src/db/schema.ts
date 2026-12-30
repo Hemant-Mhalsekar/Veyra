@@ -169,3 +169,41 @@ export const payments = pgTable("payments", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [check("payments_positive", sql`${t.amount} > 0`)]);
+
+/** Someone who signed in with their email. Orders are found through the email, so earlier guest orders belong to them too. */
+export const customers = pgTable("customers", {
+  id: serial().primaryKey(),
+  /** Always lower case. */
+  email: text().notNull().unique(),
+  name: text().notNull().default(""),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** One saved address per country, with the phone number used there. */
+export const addresses = pgTable("addresses", {
+  customerId: integer("customer_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
+  market: marketEnum().notNull(),
+  phone: text().notNull(),
+  fields: jsonb().$type<Record<string, string>>().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.customerId, t.market] })]);
+
+/** Only a fingerprint of each sign-in token is kept, so nobody can sign in with what is in this table. */
+export const sessions = pgTable("sessions", {
+  tokenHash: text("token_hash").primaryKey(),
+  customerId: integer("customer_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+}, (t) => [index().on(t.customerId)]);
+
+/** Emailed codes. Kept for a day (used or not) to count how many were sent, then removed. */
+export const loginCodes = pgTable("login_codes", {
+  /** Ties a code to the browser that asked for it. */
+  tryHash: text("try_hash").primaryKey(),
+  email: text().notNull(),
+  codeHash: text("code_hash").notNull(),
+  from: text().notNull(),
+  tries: integer().notNull().default(0),
+  used: boolean().notNull().default(false),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index().on(t.email, t.createdAt), index().on(t.from, t.createdAt)]);
