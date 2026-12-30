@@ -8,8 +8,8 @@ const SESSION = "veyra_session", ATTEMPT = "veyra_attempt";
 const safe = { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/" } as const;
 
 export const sessionToken = async () => (await cookies()).get(SESSION)?.value;
-export async function startSession(token: string) {
-  const jar = await cookies(), maxAge = SESSION_DAYS * 86_400;
+export async function startSession(token: string, keep = true) {
+  const jar = await cookies(), maxAge = keep ? SESSION_DAYS * 86_400 : undefined; // without an age, closing the browser signs out
   jar.set(SESSION, token, { ...safe, maxAge });
   jar.set(SIGNED_IN, "1", { ...safe, httpOnly: false, maxAge }); // says only "ask the server who this is"
   jar.delete(ATTEMPT);

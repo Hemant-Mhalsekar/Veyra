@@ -1,62 +1,121 @@
 import { eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { endSession, forget, LIMITS, makeCode, readMe, saveDetails, useCode as checkCode, whoIs } from "@/db/customers";
+import { changePassword, confirmPassword, endSession, finishCode, forget, LIMITS, makeCode, readMe, saveDetails, signIn, whoIs } from "@/db/customers";
 import { createLocalDb } from "@/db/local";
 import { createOrder, payOrder } from "@/db/orders";
-import { customers, loginCodes, orders, sessions } from "@/db/schema";
+import { customers, loginCodes, orders, sessions, signInTries } from "@/db/schema";
 import type { Db } from "@/db/types";
+import { passwordProblem } from "@/lib/account";
+import { hashPassword } from "@/lib/password";
 
 let db: Db;
+const PASSWORD = "crunchy mango 7", N = "noura@example.com", IP = "1.1.1.1";
 beforeEach(async () => { db = await createLocalDb(); });
-const ask = async (email = "noura@example.com", from = "1.1.1.1") => { const m = await makeCode(db, email, from); if (!m) throw new Error("limited"); return m; };
-const enter = async (email?: string) => { const m = await ask(email), r = await checkCode(db, m.attempt, m.code); if (typeof r === "string") throw new Error(r); return r.session; };
+const signup = async (email = N, from = IP, password = PASSWORD) => { const m = await makeCode(db, email, from, { purpose: "signup", name: "Noura", passwordHash: await hashPassword(password) }); if (!m) throw new Error("limited"); return m; };
+const reset = async (email = N, from = IP) => { const m = await makeCode(db, email, from, { purpose: "reset" }); if (!m) throw new Error("limited"); return m; };
+const enter = async () => { const r = await openIt(N); if (r) return r; const m = await signup(), done = await finishCode(db, m.attempt, m.code, "signup"); if (typeof done === "string") throw new Error(done); return done.session; };
+const openIt = async (email: string, password = PASSWORD) => { const r = await signIn(db, email, password, IP, true); return typeof r === "string" ? null : r.session; };
 const other = (code: string) => (code === "000000" ? "111111" : "000000");
 const kuwait = { name: "Noura", phone: "51234567", area: "Salmiya", block: "4", street: "12", building: "7", surprise: "no" };
 
-describe("signing in with a code", () => {
-  it("signs in once per code, and finds the same person again", async () => {
-    const m = await ask(" Noura@Example.com ");
-    expect(m.code).toMatch(/^\d{6}$/);
-    const r = await checkCode(db, m.attempt, m.code) as { session: string };
-    const who = await whoIs(db, r.session);
-    expect(who).toMatchObject({ email: "noura@example.com" });
-    expect(await checkCode(db, m.attempt, m.code)).toBe("expired");
-    expect((await whoIs(db, await enter()))?.id).toBe(who?.id);
-    expect(await db.select().from(customers)).toHaveLength(1);
+describe("signing up", () => {
+  it("makes the account only after the code, once", async () => {
+    const m = await signup(" Noura@Example.com ");
+    expect(m).toMatchObject({ send: true, code: expect.stringMatching(/^\d{6}$/) });
+    expect(await db.select().from(customers)).toHaveLength(0);
+    expect(await signIn(db, N, PASSWORD, IP, true)).toBe("wrong");
+    const r = await finishCode(db, m.attempt, m.code, "signup") as { session: string };
+    expect(await whoIs(db, r.session)).toMatchObject({ email: N, name: "Noura" });
+    expect(await finishCode(db, m.attempt, m.code, "signup")).toBe("expired");
+    expect(await openIt("NOURA@example.com")).not.toBeNull();
   });
-  it("keeps neither the code nor the sign-in token", async () => {
-    const m = await ask(), r = await checkCode(db, m.attempt, m.code) as { session: string }, all = JSON.stringify([await db.select().from(loginCodes), await db.select().from(sessions)]);
-    for (const secret of [m.code + '"', m.attempt, r.session, "1.1.1.1"]) expect(all).not.toContain(secret);
+  it("cannot take over an email that already has an account", async () => {
+    await enter();
+    const m = await signup(N, "2.2.2.2", "something else 1");
+    expect(m.send).toBe(false);
+    expect(await finishCode(db, m.attempt, m.code, "signup")).toBe("wrong"); // even the right code opens nothing
+    expect(await openIt(N, "something else 1")).toBeNull();
+    expect(await openIt(N)).not.toBeNull();
   });
-  it("stops after five wrong guesses, even sent together", async () => {
-    const m = await ask(), answers = await Promise.all(Array.from({ length: 8 }, () => checkCode(db, m.attempt, other(m.code))));
+  it("keeps no password, code or sign-in token", async () => {
+    const m = await signup(), r = await finishCode(db, m.attempt, m.code, "signup") as { session: string };
+    const all = JSON.stringify([await db.select().from(loginCodes), await db.select().from(sessions), await db.select().from(customers)]);
+    for (const secret of [PASSWORD, `"${m.code}"`, m.attempt, r.session, IP]) expect(all).not.toContain(secret);
+  });
+  it("stops after five wrong codes, even sent together, and needs the browser that asked", async () => {
+    const m = await signup(), answers = await Promise.all(Array.from({ length: 8 }, () => finishCode(db, m.attempt, other(m.code), "signup")));
     expect(answers.filter((a) => a === "wrong")).toHaveLength(4);
-    expect(await checkCode(db, m.attempt, m.code)).toBe("expired");
-  });
-  it("needs the browser that asked, and does not wait forever", async () => {
-    const mine = await ask(), theirs = await ask();
-    if (mine.code !== theirs.code) expect(await checkCode(db, theirs.attempt, mine.code)).toBe("wrong");
+    expect(await finishCode(db, m.attempt, m.code, "signup")).toBe("expired");
+    expect(await finishCode(db, "someone else", m.code, "signup")).toBe("expired");
+    const late = await signup();
     await db.update(loginCodes).set({ expiresAt: sql`now() - interval '1 second'` });
-    expect(await checkCode(db, mine.attempt, mine.code)).toBe("expired");
+    expect(await finishCode(db, late.attempt, late.code, "signup")).toBe("expired");
   });
-  it("limits codes per email and per connection", async () => {
-    for (let i = 0; i < LIMITS.email15; i++) await ask();
-    expect(await makeCode(db, "NOURA@example.com", "2.2.2.2")).toBeNull();
-    for (let i = LIMITS.email15; i < LIMITS.fromHour; i++) await ask(`a${i}@example.com`);
-    expect(await makeCode(db, "new@example.com", "1.1.1.1")).toBeNull();
-    expect(await makeCode(db, "new@example.com", "3.3.3.3")).not.toBeNull();
-    await db.update(loginCodes).set({ createdAt: sql`now() - interval '2 days'` });
-    await ask();
-    expect(await db.select().from(loginCodes)).toHaveLength(1); // old ones are cleaned up
+  it("limits emails per address and per connection", async () => {
+    for (let i = 0; i < LIMITS.email15; i++) await reset();
+    expect(await makeCode(db, "NOURA@example.com", "2.2.2.2", { purpose: "reset" })).toBeNull();
+    for (let i = LIMITS.email15; i < LIMITS.fromHour; i++) await reset(`a${i}@example.com`);
+    expect(await makeCode(db, "new@example.com", IP, { purpose: "reset" })).toBeNull();
+    expect(await makeCode(db, "new@example.com", "3.3.3.3", { purpose: "reset" })).not.toBeNull();
   });
-  it("signs out, and forgets old sign-ins", async () => {
-    const a = await enter(), b = await enter();
+  it("refuses only weak passwords", () => {
+    expect(passwordProblem("short")).toBe("short");
+    for (const p of ["password1", "Password", "12345678", "aaaaaaaa", N]) expect(passwordProblem(p, N)).toBe("common");
+    for (const p of [PASSWORD, "kiwi-lime-snap", "पासवर्ड मेरा"]) expect(passwordProblem(p, N)).toBeNull();
+  });
+});
+
+describe("signing in", () => {
+  it("needs the right password, and slows down guessing", async () => {
+    await enter();
+    for (let i = 0; i < LIMITS.wrong15; i++) expect(await signIn(db, N, `wrong ${i}`, `9.9.9.${i}`, true)).toBe("wrong");
+    expect(await signIn(db, N, PASSWORD, IP, true)).toBe("slow");
+    expect(await signIn(db, "nobody@example.com", PASSWORD, IP, true)).toBe("wrong"); // says the same as a wrong password
+    await db.update(signInTries).set({ createdAt: sql`now() - interval '16 minutes'` });
+    expect(await openIt(N)).not.toBeNull();
+  });
+  it("does not count correct passwords as tries", async () => {
+    await enter();
+    for (let i = 0; i < LIMITS.wrong15 + 2; i++) expect(await openIt(N)).not.toBeNull();
+    expect(await db.select().from(signInTries)).toHaveLength(0);
+  });
+  it("signs out, and ends a short sign-in after a day", async () => {
+    const a = await enter(), b = (await openIt(N))!;
     await endSession(db, a);
     expect(await whoIs(db, a)).toBeNull();
     expect(await whoIs(db, b)).not.toBeNull();
-    await db.update(sessions).set({ expiresAt: sql`now() - interval '1 second'` });
-    expect(await whoIs(db, b)).toBeNull();
     expect(await whoIs(db, "made-up")).toBeNull();
+    await db.delete(sessions);
+    await signIn(db, N, PASSWORD, IP, false);
+    const [s] = await db.select().from(sessions);
+    expect(Math.round((s.expiresAt.getTime() - Date.now()) / 3_600_000)).toBe(24);
+  });
+  it("sets a new password with a code, and signs out everyone else", async () => {
+    const thief = await enter(), m = await reset();
+    expect(await finishCode(db, m.attempt, m.code, "signup")).toBe("wrong"); // a reset code cannot be used for signing up
+    const r = await finishCode(db, m.attempt, m.code, "reset", "brand new kiwi") as { session: string };
+    expect(await whoIs(db, r.session)).not.toBeNull();
+    expect(await whoIs(db, thief)).toBeNull();
+    expect(await openIt(N)).toBeNull();
+    expect(await openIt(N, "brand new kiwi")).not.toBeNull();
+    expect((await reset("nobody@example.com")).send).toBe(false);
+  });
+  it("changes the password only with the old one, and keeps this device", async () => {
+    const here = await enter(), there = (await openIt(N))!, who = (await whoIs(db, here))!;
+    expect(await confirmPassword(db, who, "wrong one", IP)).toBe("wrong");
+    expect(await confirmPassword(db, who, PASSWORD, IP)).toBe("right");
+    await changePassword(db, who.id, here, "brand new kiwi");
+    expect(await whoIs(db, here)).not.toBeNull();
+    expect(await whoIs(db, there)).toBeNull();
+    expect(await openIt(N, "brand new kiwi")).not.toBeNull();
+  });
+  it("lets an account from before passwords set one", async () => {
+    await db.insert(customers).values({ email: N });
+    expect(await signIn(db, N, "", IP, true)).toBe("wrong");
+    const m = await reset();
+    expect(m.send).toBe(true);
+    await finishCode(db, m.attempt, m.code, "reset", PASSWORD);
+    expect(await openIt(N)).not.toBeNull();
   });
 });
 
