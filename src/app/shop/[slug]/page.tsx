@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, ViewTransition } from "react";
+import { BundleStage } from "@/components/bundle-stage";
 import { BuyBox } from "@/components/buy-box";
 import { FloatingSlices } from "@/components/floating-slices";
 import { Edge } from "@/components/edge";
@@ -44,12 +44,12 @@ async function Product({ params }: Pick<PageProps<"/shop/[slug]">, "params">) {
         <Edge colour="var(--color-forest)" />
         <div className="wrap grid items-center gap-10 lg:grid-cols-2">
         <div className="relative">
-          <div aria-hidden className="absolute inset-[8%] rounded-full opacity-35 blur-3xl" style={{ background: item.colour }} />
+          <div aria-hidden className="absolute inset-[8%] rounded-full opacity-35 blur-3xl" style={{ background: bundle ? "#d4c26a" : item.colour }} />
           <ViewTransition name={`pouch-${slug}`} share="morph" default="none"><div className="relative">{item.model
             ? <PouchStage key={slug} flavour={item.model as Flavour} name={item.name} />
-            : <Image src={item.image} alt={item.name} width={960} height={400} preload sizes="(max-width: 1024px) 90vw, 620px" className="bob max-h-96 w-full object-contain" />}</div></ViewTransition>
+            : <BundleStage names={Object.fromEntries(flavours.map((f) => [f.model, f.shortName]))} />}</div></ViewTransition>
         </div>
-        <div>
+        <div className="relative">
           <p className="eyebrow text-moss">{item.label} · {item.tagline}</p>
           <Reveal as="h1" className="heading mt-2"><Letters key={slug} text={item.name} /></Reveal>
           <p className="mt-5 flex items-baseline gap-3 font-display text-3xl"><Price amounts={item.price} />

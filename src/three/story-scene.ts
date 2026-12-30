@@ -95,7 +95,7 @@ export class StoryScene {
     const pieces = Object.values(DRIED), pool = this.lite ? 5 : 8;
     await Promise.all([this.cast("pouch-mixed"), ...pieces.map(async (id) => {
       const make = (n: number) => Promise.all(Array.from({ length: n }, () => this.get(id)));
-      this.popper.add(id, await make(pool));
+      this.popper.add(id, await make(id === DRIED.mango ? 30 : pool));
       const ring = await make(6);
       ring.forEach((a) => this.scene.add(a.root));
       this.orbiters.set(id, ring);
@@ -169,9 +169,8 @@ export class StoryScene {
       .to(a.fx, { sy: 0.86, sx: 1.07, duration: 0.16, ease: "power2.out" })
       .to(this.tap, { open: 1, duration: 0.45, ease: "power2.out" })
       .to(a.fx, { sy: 1, sx: 1, duration: 0.9, ease: "elastic.out(1.2,0.35)" }, "<")
-      .call(() => { const m = mouth(); this.popper.burst(m, driedFor("mango"), 8, 1.1); this.splash(m.x, m.y, 0, "mango", 1.2); }, [], "<.1")
-      .call(() => this.popper.burst(mouth(), driedFor("mango"), 8, 0.8), [], "<.25")
-      .to(this.tap, { open: 0, duration: 0.6, ease: "power2.inOut" }, "+=1");
+      .call(() => { const m = mouth(); this.popper.fountain(m, driedFor("mango"), 30, 1.1, 1.1); this.splash(m.x, m.y, 0, "mango", 1.4); }, [], "<.1")
+      .to(this.tap, { open: 0, duration: 0.6, ease: "power2.inOut" }, "+=1.6");
   }
 
   pick(next: Flavour, direction = 1) {

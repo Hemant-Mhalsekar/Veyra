@@ -4,6 +4,7 @@ import { ViewTransition } from "react";
 import { copy } from "@/content/en";
 import { fruitsIn, pieceImage } from "@/lib/fruit";
 import type { Item } from "@/lib/catalogue-query";
+import { BundleFan } from "./bundle-fan";
 import { AddButton } from "./add-button";
 import { Reveal } from "./reveal";
 import { Tilt } from "./tilt";
@@ -36,9 +37,9 @@ export function ProductCard({ item, n = 0 }: { item: Item; n?: number }) {
       <Tilt data-juice={item.model ?? "mango"} className={`card relative flex h-full flex-col p-6 ${bundle ? "bg-forest! text-cream" : ""}`}>
         <div className="card-art h-72">
           <Splat colour={bundle ? "#d4c26a" : item.colour} />
-          <Pieces flavour={item.model} />
+          {!bundle && <Pieces flavour={item.model} />}
           <ViewTransition name={`pouch-${item.slug}`} share="morph" default="none">
-          <Image src={item.image} alt="" width={bundle ? 960 : 400} height={bundle ? 400 : 480} sizes="(max-width: 700px) 80vw, 380px" className={`pouch w-auto ${bundle ? "max-h-56 max-w-full object-contain" : "h-72"}`} />
+          {bundle ? <BundleFan /> : <Image src={item.image} alt="" width={800} height={960} sizes="(max-width: 700px) 60vw, 280px" className="pouch h-72 w-auto" />}
           </ViewTransition>
         </div>
         <p className={`eyebrow mt-4 ${bundle ? "text-gold" : "text-moss"}`}>{item.label}</p>

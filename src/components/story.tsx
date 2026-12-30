@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { copy } from "@/content/en";
 import type { Item } from "@/lib/catalogue-query";
 import { splat } from "@/fx/splat";
+import { isPhone, usePhone } from "@/fx/phone";
 import { Slices } from "@/fx/slices";
 import { fruitsIn, type Fruit } from "@/lib/fruit";
 import type { StoryScene } from "@/three/story-scene";
@@ -27,13 +28,14 @@ function Poster({ src, w, h }: { src: string; w: number; h: number }) {
 
 export function Story({ items }: { items: Item[] }) {
   const root = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), scene = useRef<StoryScene | null>(null), wet = useRef<HTMLDivElement>(null), floats = useRef<HTMLDivElement>(null), fruit = useRef<Slices | null>(null);
+  const phone = usePhone(); // phones have their own home page
   const [state, setState] = useState<"waiting" | "ready" | "flat">("waiting");
   const [index, setIndex] = useState(0), item = items[index];
   const wash = useRef<HTMLDivElement>(null), glow = useRef<HTMLDivElement>(null), stage = useRef<HTMLDivElement>(null), flood = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const el = root.current, cv = canvas.current;
-    if (!el || !cv || !document.documentElement.classList.contains("motion")) return;
+    if (!el || !cv || phone || isPhone() || !document.documentElement.classList.contains("motion")) return;
     const box = el, view = cv;
     const slices = floats.current ? new Slices(floats.current, box, { fruits: SLICES[0] }) : null;
     fruit.current = slices;
@@ -126,7 +128,7 @@ export function Story({ items }: { items: Item[] }) {
       slices?.destroy();
       scene.current = null;
     };
-  }, []);
+  }, [phone]);
 
   const choose = useCallback((next: number, direction: number) => {
     const to = (next + items.length) % items.length;

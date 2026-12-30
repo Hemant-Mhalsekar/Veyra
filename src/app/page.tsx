@@ -2,6 +2,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { AddButton } from "@/components/add-button";
 import { FloatingSlices } from "@/components/floating-slices";
+import { BundleFan } from "@/components/bundle-fan";
+import { CardStack } from "@/components/phone/card-stack";
+import { PhoneHome } from "@/components/phone/phone-home";
 import { Edge } from "@/components/edge";
 import { Faq } from "@/components/faq";
 import { Liquid } from "@/components/liquid";
@@ -22,17 +25,18 @@ export default async function Home() {
   const { day, bundles: b, closing } = copy;
   return (
     <>
-      {order.length > 0 && <Story items={order} />}
+      {order.length > 0 && <><div className="max-md:hidden"><Story items={order} /></div><div className="md:hidden"><PhoneHome items={[...order.filter((i) => i.model === "mango"), ...order.filter((i) => i.model !== "mango")]} /></div></>}
 
-      <section className="light wet pb-24 pt-36">
+      <section className="light wet pb-24 pt-14 md:pt-36">
         <Liquid />
         <FloatingSlices fruits={["mango", "kiwi", "apple", "pineapple", "banana"]} />
-        <Edge colour="var(--pick, #D93829)" hang />
+        <div className="max-md:hidden"><Edge colour="var(--pick, #D93829)" hang /></div>
         <Ribbon />
         <div className="wrap">
           <Reveal as="h2" className="heading"><Letters text={day.title} /></Reveal>
           <Reveal className="rise mt-3 text-lg text-moss">{day.text}</Reveal>
-          <div className="mt-12 grid gap-8 md:grid-cols-3">
+          <div className="mt-8 md:hidden"><CardStack /></div>
+          <div className="mt-12 grid gap-8 max-md:hidden md:grid-cols-3">
             {day.cards.map((c, n) => (
               <Reveal as="article" key={c.title} n={n} className="rise group">
                 <Tilt className="card relative h-full p-5 pb-7">
@@ -58,7 +62,7 @@ export default async function Home() {
             {bundles.map((item, n) => (
               <Reveal as="article" key={item.sku} n={n} className="rise">
                 <Tilt data-juice={n ? "pineapple" : "mango"} className={`card relative flex h-full flex-col p-6 sm:p-8 ${n ? "bg-forest! text-cream" : "bg-cream!"}`}>
-                  <div className="card-art min-h-64"><Image src={item.image} alt="" width={960} height={400} sizes="(max-width: 1024px) 90vw, 600px" className="pouch max-h-60 w-full object-contain" /></div>
+                  <div className="card-art min-h-64"><BundleFan /></div>
                   <h3 className="mt-2 text-3xl"><Link href={`/shop/${item.slug}`} className="after:absolute after:inset-0">{item.name}</Link></h3>
                   <p className={`mt-2 ${n ? "text-mint" : "text-moss"}`}>{item.description}</p>
                   <div className="mt-auto flex flex-wrap items-center justify-between gap-4 pt-6">

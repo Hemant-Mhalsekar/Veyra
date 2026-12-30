@@ -14,7 +14,7 @@ type Cube = { el: HTMLImageElement; owner: Slice; x: number; y: number; vx: numb
 type Box = { l: number; t: number; r: number; b: number };
 export type SliceOptions = { fruits: Fruit[]; /** Slices turn into dried pieces as they rise past the middle of the screen. */ dry?: boolean; /** Slices per screen, instead of the usual number. */ perScreen?: number };
 
-const CALM = "h1,h2,h3,h4,p,dt,dd,li,summary";
+const CALM = "h1,h2,h3,h4,p,dt,dd,li,summary,button,[role=group],input";
 const CUBE_LIFE = 3.4;
 
 export class Slices {
@@ -35,7 +35,7 @@ export class Slices {
     for (const s of this.slices) { s.x *= ratioX; s.y *= ratioY; }
     this.w = w; this.h = h;
     this.shore = this.section.querySelector(":scope > .edge:not(.edge-hang)") ? 56 : 0; // room for the liquid edge
-    const screens = Math.max(0.7, h / innerHeight), each = this.options.perScreen ?? (this.phone ? 5 : 9);
+    const screens = Math.max(0.7, h / innerHeight), each = this.options.perScreen ?? (this.phone ? 3 : 9);
     const want = Math.min(30, Math.round(each * screens));
     while (this.slices.length < want) this.make(this.slices.length, want);
     while (this.slices.length > want) this.slices.pop()!.el.remove();
