@@ -2,12 +2,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { lookUpOrder } from "@/app/actions";
 import { copy } from "@/content/en";
 import { fruitRain } from "@/fx/events";
 import { MAX_PER_LINE } from "@/lib/cart-logic";
 import type { Item } from "@/lib/catalogue-query";
 import { formatMoney } from "@/lib/markets";
-import { STEPS, stepAt, type Order } from "@/lib/order";
+import { STEPS, stepAt, tidyNumber, type Order } from "@/lib/order";
 import { cart, orderBook, useCart, useNow, useOrders } from "./store";
 import { Icon } from "./ui";
 
@@ -64,21 +65,28 @@ function Journey({ order }: { order: Order }) {
 }
 
 export function Track() {
-  const orders = useOrders(), [picked, setPicked] = useState<string | null>(null), [missing, setMissing] = useState(false), c = copy.track;
-  const order = missing ? undefined : orders.find((o) => o.number === picked) ?? orders[0];
-  const find = (e: React.FormEvent<HTMLFormElement>) => {
+  const orders = useOrders(), [picked, setPicked] = useState<string | null>(null), [missing, setMissing] = useState(""), [away, setAway] = useState<Order | null>(null), [askEmail, setAskEmail] = useState(false), [busy, setBusy] = useState(false), c = copy.track;
+  const order = missing ? undefined : away ?? orders.find((o) => o.number === picked) ?? orders[0];
+  const find = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const typed = String(new FormData(e.currentTarget).get("order")).toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^VY/, ""), hit = orders.find((o) => o.number === `VY-${typed}`);
-    setMissing(!hit);
-    if (hit) setPicked(hit.number);
+    const data = new FormData(e.currentTarget), number = tidyNumber(String(data.get("order"))), email = data.get("email"), hit = orders.find((o) => o.number === number);
+    setAway(null);
+    if (hit) { setMissing(""); setAskEmail(false); return setPicked(number); }
+    if (!email) { setMissing(c.elsewhere); return setAskEmail(true); }
+    setBusy(true);
+    const found = await lookUpOrder(number, String(email)).catch(() => ({ text: copy.form.failed }));
+    setBusy(false);
+    if ("order" in found) { setMissing(""); setAway(found.order); } else setMissing(found.text);
   };
   return (
     <div className="mx-auto max-w-3xl">
-      <form onSubmit={find} className="mx-auto mt-8 flex max-w-lg gap-2">
-        <input name="order" required aria-label={c.label} placeholder={c.placeholder} autoComplete="off" autoCapitalize="characters" aria-invalid={missing || undefined} className="field-light min-w-0" /><button className="btn">{c.button}</button>
+      <form onSubmit={find} className="mx-auto mt-8 flex max-w-lg flex-wrap gap-2">
+        <input name="order" required aria-label={c.label} placeholder={c.placeholder} autoComplete="off" autoCapitalize="characters" aria-invalid={missing && !askEmail ? true : undefined} className="field-light w-auto! min-w-0 flex-1" />
+        {askEmail && <input name="email" type="email" required autoFocus aria-label={copy.contact.email} placeholder={copy.contact.email} autoComplete="email" className="field-light swap order-last" />}
+        <button className="btn" disabled={busy}>{busy ? c.looking : c.button}</button>
       </form>
-      <p role="status" className="mt-3 min-h-6 text-center text-sm font-semibold text-[#9c2f1b]">{missing ? c.missing : ""}</p>
-      {orders.length > 1 && <div role="group" aria-label={c.recent} className="mt-3 flex flex-wrap justify-center gap-2">{orders.slice(0, 5).map((o) => <button key={o.number} type="button" aria-pressed={o === order} onClick={() => { setMissing(false); setPicked(o.number); }} className="btn btn-line min-h-10! px-4! aria-pressed:bg-forest! aria-pressed:text-cream">{o.number}</button>)}</div>}
+      <p role="status" className="mt-3 min-h-6 text-center text-sm font-semibold text-[#9c2f1b]">{missing}</p>
+      {orders.length > 1 && <div role="group" aria-label={c.recent} className="mt-3 flex flex-wrap justify-center gap-2">{orders.slice(0, 5).map((o) => <button key={o.number} type="button" aria-pressed={o === order} onClick={() => { setMissing(""); setAway(null); setPicked(o.number); }} className="btn btn-line min-h-10! px-4! aria-pressed:bg-forest! aria-pressed:text-cream">{o.number}</button>)}</div>}
       {order && <Journey key={order.number} order={order} />}
     </div>
   );

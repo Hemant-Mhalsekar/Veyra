@@ -1,11 +1,13 @@
 import { sql } from "drizzle-orm";
 import {
-  boolean, check, date, index, integer, pgEnum, pgTable, primaryKey, serial, text, timestamp, unique, uniqueIndex,
+  boolean, check, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, serial, text, timestamp, unique, uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 export const marketEnum = pgEnum("market", ["kw", "in"]);
 export const productKind = pgEnum("product_kind", ["single", "mixed", "bundle", "sample"]);
 export const movementReason = pgEnum("movement_reason", ["received", "sold", "returned", "damaged", "expired", "correction"]);
+/** awaiting_payment holds stock until holdUntil. After that the stock is free again, with nothing to clean up. */
+export const orderStatus = pgEnum("order_status", ["awaiting_payment", "paid", "packed", "on_the_way", "delivered", "cancelled"]);
 
 export const products = pgTable("products", {
   id: serial().primaryKey(),
@@ -99,3 +101,53 @@ export const messages = pgTable("messages", {
   market: marketEnum().notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Orders keep their own copy of the address, names and prices, so they never change when the shop does. */
+export const orders = pgTable("orders", {
+  id: serial().primaryKey(),
+  number: text().notNull().unique(),
+  /** Made once per checkout by the browser, so pressing the button twice, or a retry, never makes two orders. */
+  requestId: text("request_id").notNull().unique(),
+  market: marketEnum().notNull(),
+  status: orderStatus().notNull().default("awaiting_payment"),
+  name: text().notNull(),
+  phone: text().notNull(),
+  email: text().notNull(),
+  /** The fields as typed (they differ per country), and the same address as one readable line. */
+  addressFields: jsonb("address_fields").$type<Record<string, string>>().notNull(),
+  address: text().notNull(),
+  subtotal: integer().notNull(),
+  delivery: integer().notNull(),
+  total: integer().notNull(),
+  holdUntil: timestamp("hold_until", { withTimezone: true }).notNull(),
+  /** How it was paid: "demo" until Razorpay is connected. */
+  paidWith: text("paid_with"),
+  paidAt: timestamp("paid_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  index("orders_email").on(sql`lower(${t.email})`),
+  index().on(t.phone),
+  index().on(t.status, t.createdAt),
+  check("orders_total_adds_up", sql`${t.total} = ${t.subtotal} + ${t.delivery} and ${t.subtotal} > 0 and ${t.delivery} >= 0`),
+]);
+
+export const orderItems = pgTable("order_items", {
+  id: serial().primaryKey(),
+  orderId: integer("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
+  variantId: integer("variant_id").notNull().references(() => variants.id),
+  sku: text().notNull(),
+  slug: text().notNull(),
+  name: text().notNull(),
+  label: text().notNull(),
+  image: text().notNull(),
+  model: text(),
+  quantity: integer().notNull(),
+  total: integer().notNull(),
+}, (t) => [index().on(t.orderId), check("order_items_positive", sql`${t.quantity} > 0 and ${t.total} > 0`)]);
+
+/** Which pouches, from which batch, an unpaid order is holding. Removed when the order is paid. */
+export const stockHolds = pgTable("stock_holds", {
+  orderId: integer("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
+  batchId: integer("batch_id").notNull().references(() => stockBatches.id),
+  quantity: integer().notNull(),
+}, (t) => [primaryKey({ columns: [t.orderId, t.batchId] }), index().on(t.batchId), check("stock_holds_positive", sql`${t.quantity} > 0`)]);
