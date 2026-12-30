@@ -107,16 +107,21 @@
 
 /* ---------- Home story ---------- */
 .story { position: relative; margin-top: -4rem; background: var(--color-cream); color: var(--color-forest); }
-.story-track { position: absolute; inset: 0; }
-.story-view { position: sticky; top: 0; height: 100svh; overflow: hidden; background: linear-gradient(180deg, var(--color-cream), var(--color-sand)); }
+/* Phones hide their address bar while you scroll, which makes the screen taller (lvh) than it started (svh).
+   The background always fills the tall size, so nothing below can show through. Words keep to the short size. */
+.story-track { position: absolute; inset: 0 0 calc(100svh - 100lvh); }
+.story-view { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; background: linear-gradient(180deg, var(--color-cream), var(--color-sand)); contain: strict; }
 .story-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.story-wash { position: absolute; inset: 0; clip-path: circle(var(--r, 0%) at var(--cx, 50%) var(--cy, 50%)); }
-.scene { position: relative; height: calc(var(--len) * 100svh); pointer-events: none; }
+.story-spot { position: absolute; left: -256px; top: -256px; width: 512px; height: 512px; border-radius: 50%; transform: scale(0); will-change: transform; }
+.story-glow { position: absolute; inset: 0; opacity: 0; will-change: opacity; background: radial-gradient(circle at 50% 45%, #0f3527, rgb(15 53 39 / 0) 60%); }
+.story-scroll { height: calc(var(--len) * 100svh); pointer-events: none; }
+.story-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; }
+.scene { position: absolute; inset: 0; pointer-events: none; }
 .scene a, .scene button { pointer-events: auto; }
-.scene-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; padding: 4rem 0 1.5rem; }
-.scene-copy { height: 100%; width: min(1200px, 100% - clamp(2.5rem, 10vw, 9rem)); margin-inline: auto; position: relative; opacity: var(--o, 0); translate: 0 var(--ty, 0); }
+.scene-stage { height: 100%; padding: 4rem 0 1.5rem; }
+.scene-copy { height: 100%; width: min(1200px, 100% - clamp(2.5rem, 10vw, 9rem)); margin-inline: auto; position: relative; opacity: 0; will-change: transform, opacity; }
 .scene-copy[inert] { visibility: hidden; }
-.scene[data-scene="0"] .scene-copy { opacity: var(--o, 1); }
+.scene[data-scene="0"] .scene-copy { opacity: 1; }
 .on-dark { color: var(--color-cream); }
 .scene .poster { display: none; }
 .at { opacity: 0; translate: var(--fx, 0) var(--fy, 24px); scale: 0.92; transition: opacity 0.3s, translate 0.8s var(--ease-spring), scale 0.8s var(--ease-spring); }
@@ -136,10 +141,9 @@ html.motion .swap { animation: swap 0.6s var(--ease-spring) backwards; }
 /* No 3D: reduced motion, no WebGL, no JavaScript. The same story as calm, still sections. */
 :is(html.flat .story, .story.is-flat) {
   .story-track, .loader, .needs-3d { display: none; }
-  .scene, .scene-stage { height: auto; position: static; }
-  .scene { pointer-events: auto; }
+  .story-scroll, .story-stage, .scene, .scene-stage { height: auto; position: static; pointer-events: auto; }
   .scene-stage { padding-block: 6.5rem 4rem; }
-  .scene-copy { opacity: 1; translate: none; height: auto; }
+  .scene-copy { opacity: 1 !important; transform: none !important; height: auto; }
   .scene-copy[inert] { visibility: visible; }
   .scene .poster { display: block; margin: 2.5rem auto 0; max-height: 26rem; width: auto; max-width: 100%; }
   .letters i { opacity: 1; translate: none; rotate: none; scale: none; }
@@ -182,6 +186,7 @@ html.motion .swap { animation: swap 0.6s var(--ease-spring) backwards; }
 .slice, .cube { position: absolute; left: 0; top: 0; opacity: 0; will-change: transform, opacity; }
 .slice img { width: 100%; filter: drop-shadow(0 10px 9px rgb(5 44 31 / 0.2)); }
 .slice.far img { filter: blur(1.4px); }
+@media (max-width: 760px) { .slice img { filter: none; } }
 .lonely img { width: 8.5rem; filter: drop-shadow(0 26px 18px rgb(5 44 31 / 0.25)); }
 html.motion .lonely img { animation: lonely 5s ease-in-out infinite; }
 
