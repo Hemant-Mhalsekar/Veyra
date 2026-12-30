@@ -1,55 +1,20 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { deleteProfile, requestCode, saveProfile, signOut, verifyCode } from "@/app/account/actions";
+import { useState } from "react";
+import { changePassword, deleteProfile, saveProfile, signOut } from "@/app/account/actions";
 import { copy } from "@/content/en";
-import { fruitRain } from "@/fx/events";
 import { MAX_PER_LINE } from "@/lib/cart-logic";
 import type { Item } from "@/lib/catalogue-query";
 import { formatMoney, MARKET_CODES, MARKETS, type Market } from "@/lib/markets";
 import { ADDRESS, CONTACT, DIAL, STEPS, stepAt, type Me, type Order } from "@/lib/order";
 import { FieldInput } from "./field-input";
 import { day } from "./orders";
+import { PasswordInput, SignIn } from "./sign-in";
 import { cart, follow, loadMe, orderBook, useAllOrders, useCart, useMarket, useMe, useNow } from "./store";
 
 const c = copy.account, panel = "card bg-forest! p-7 text-cream sm:p-9", failed = { ok: false, text: copy.form.failed };
 const link = "min-h-11 font-semibold underline underline-offset-4";
-
-function SignIn() {
-  const [email, setEmail] = useState(""), [sent, setSent] = useState(false), [busy, setBusy] = useState(false), [said, setSaid] = useState({ ok: true, text: "" });
-  const send = async (to: string) => {
-    setBusy(true);
-    const r = await requestCode(to).catch(() => failed);
-    setBusy(false); setSaid(r);
-    if (r.ok) { setEmail(to); setSent(true); }
-  };
-  const check = async (code: string) => {
-    setBusy(true);
-    const r = await verifyCode(code).catch(() => failed);
-    if (r.ok) { await loadMe(); fruitRain(18); } else setSaid(r);
-    setBusy(false);
-  };
-  return (
-    <section className={panel}>
-      <h2 className="text-3xl text-gold">{sent ? c.codeTitle : c.signin}</h2>
-      {!sent && <p className="mt-2 text-mint">{c.signinText}</p>}
-      {sent ? (
-        <form key="code" className="swap mt-6 grid gap-3" onSubmit={(e) => { e.preventDefault(); check(String(new FormData(e.currentTarget).get("code"))); }}>
-          <input className="field text-center text-2xl font-bold tracking-[0.4em]" name="code" required autoFocus inputMode="numeric" autoComplete="one-time-code" maxLength={7} aria-label={c.code} placeholder="······"
-            onChange={(e) => { if (!busy && e.target.value.replace(/\D/g, "").length === 6) check(e.target.value); }} />
-          <button className="btn" disabled={busy}>{busy ? c.checking : c.check}</button>
-          <div className="flex flex-wrap justify-between gap-x-4 text-sm"><button type="button" className={link} disabled={busy} onClick={() => send(email)}>{c.resend}</button><button type="button" className={link} onClick={() => { setSent(false); setSaid({ ok: true, text: "" }); }}>{c.other}</button></div>
-        </form>
-      ) : (
-        <form key="email" className="mt-6 grid gap-3" onSubmit={(e) => { e.preventDefault(); send(String(new FormData(e.currentTarget).get("email"))); }}>
-          <input className="field" type="email" name="email" required autoComplete="email" defaultValue={email} aria-label={copy.contact.email} placeholder={copy.contact.email} /><button className="btn" disabled={busy}>{busy ? c.sending : c.button}</button>
-        </form>
-      )}
-      <p role="status" className={`mt-3 min-h-12 text-sm ${said.ok ? "text-gold" : "text-[#ffb9aa]"}`}>{said.text}</p>
-    </section>
-  );
-}
 
 function Details({ me }: { me: Me }) {
   const here = useMarket(), [picked, setPicked] = useState<Market | null>(null), market = picked ?? here, saved = me.saved[market];
@@ -76,16 +41,46 @@ function Details({ me }: { me: Me }) {
   );
 }
 
-/** Deleting asks once more, in place, before it happens. */
-function Remove() {
-  const [sure, setSure] = useState(false), [busy, setBusy] = useState(false), [text, setText] = useState(""), keep = useRef<HTMLButtonElement>(null);
-  useEffect(() => { if (sure) keep.current?.focus(); }, [sure]);
-  if (!sure) return <button type="button" className={`${link} justify-self-start px-1 text-moss max-lg:order-2`} onClick={() => setSure(true)}>{c.remove}</button>;
+/** Asks for the current password first, so someone who only holds the phone cannot take over the account. */
+function Password() {
+  const [open, setOpen] = useState(false), [busy, setBusy] = useState(false), [said, setSaid] = useState({ ok: true, text: "" });
   return (
-    <div className="card swap p-6 max-lg:order-2"><p>{c.removeText}</p>
-      <div className="mt-4 flex flex-wrap gap-2"><button type="button" ref={keep} className="btn min-h-11!" onClick={() => setSure(false)}>{c.removeNo}</button>
-        <button type="button" disabled={busy} className="btn btn-line min-h-11! text-[#9c2f1b]!" onClick={async () => { setBusy(true); const r = await deleteProfile().catch(() => failed); if (r.ok) await loadMe(); else { setBusy(false); setText(r.text); } }}>{c.removeYes}</button></div>
-      <p role="status" className="mt-2 text-sm font-semibold text-[#9c2f1b]">{text}</p></div>
+    <section className="card p-6 max-lg:order-2 sm:p-8">
+      <h2 className="text-2xl">{c.security}</h2>
+      {open ? (
+        <form className="swap mt-5 grid gap-4" onSubmit={async (e) => {
+          e.preventDefault();
+          const d = new FormData(e.currentTarget);
+          setBusy(true);
+          const r = await changePassword({ current: String(d.get("current")), next: String(d.get("next")) }).catch(() => failed);
+          setBusy(false); setSaid(r);
+          if (r.ok) setOpen(false);
+        }}>
+          <PasswordInput light name="current" label={c.currentPassword} /><PasswordInput light fresh name="next" label={c.newPassword} hint={c.rule} />
+          <div className="flex flex-wrap gap-2"><button className="btn" disabled={busy}>{busy ? c.saving : c.setPassword}</button><button type="button" className="btn btn-line" onClick={() => { setOpen(false); setSaid({ ok: true, text: "" }); }}>{c.cancel}</button></div>
+        </form>
+      ) : <button type="button" className="btn btn-line mt-4" onClick={() => { setOpen(true); setSaid({ ok: true, text: "" }); }}>{c.change}</button>}
+      <p role="status" className={`mt-3 text-sm font-semibold ${said.ok ? "text-moss" : "text-[#9c2f1b]"}`}>{said.text}</p>
+    </section>
+  );
+}
+
+/** Deleting needs the password, and says what will be gone. */
+function Remove() {
+  const [sure, setSure] = useState(false), [busy, setBusy] = useState(false), [text, setText] = useState("");
+  if (!sure) return <button type="button" className={`${link} justify-self-start px-1 text-moss max-lg:order-3`} onClick={() => setSure(true)}>{c.remove}</button>;
+  return (
+    <form className="card swap p-6 max-lg:order-3" onSubmit={async (e) => {
+      e.preventDefault();
+      setBusy(true);
+      const r = await deleteProfile(String(new FormData(e.currentTarget).get("password"))).catch(() => failed);
+      if (r.ok) return void loadMe();
+      setBusy(false); setText(r.text);
+    }}>
+      <p className="mb-4">{c.removeText}</p><PasswordInput light label={c.password} />
+      <div className="mt-4 flex flex-wrap gap-2"><button type="button" className="btn min-h-11!" onClick={() => { setSure(false); setText(""); }}>{c.removeNo}</button><button disabled={busy} className="btn btn-line min-h-11! text-[#9c2f1b]!">{c.removeYes}</button></div>
+      <p role="status" className="mt-2 text-sm font-semibold text-[#9c2f1b]">{text}</p>
+    </form>
   );
 }
 
@@ -133,6 +128,7 @@ export function Account({ items }: { items: Item[] }) {
         <div className="grid gap-5 max-lg:contents">
           <section className={`${panel} swap`}><h2 className="text-3xl text-gold">{me.name ? c.hello.replace("{name}", me.name.split(" ")[0]) : c.helloNew}</h2><p className="mt-2 break-all text-mint">{me.email}</p><button type="button" className="btn btn-line mt-5" disabled={leaving} onClick={leave}>{c.out}</button></section>
           <Details me={me} />
+          <Password />
           <Remove />
         </div>
       ) : <SignIn />}

@@ -170,12 +170,14 @@ export const payments = pgTable("payments", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [check("payments_positive", sql`${t.amount} > 0`)]);
 
-/** Someone who signed in with their email. Orders are found through the email, so earlier guest orders belong to them too. */
+/** Someone with an account. It is only made after they proved that the email is theirs. Orders are found through the email, so earlier guest orders belong to them too. */
 export const customers = pgTable("customers", {
   id: serial().primaryKey(),
   /** Always lower case. */
   email: text().notNull().unique(),
   name: text().notNull().default(""),
+  /** Scrypt, never the password itself. Empty only for accounts from before passwords, which set one through "Forgot password". */
+  passwordHash: text("password_hash"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -195,15 +197,30 @@ export const sessions = pgTable("sessions", {
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 }, (t) => [index().on(t.customerId)]);
 
+/** What an emailed code is for. "nothing" codes are never sent: they only count towards the limits. */
+export const codePurpose = pgEnum("code_purpose", ["signup", "reset", "nothing"]);
+
 /** Emailed codes. Kept for a day (used or not) to count how many were sent, then removed. */
 export const loginCodes = pgTable("login_codes", {
   /** Ties a code to the browser that asked for it. */
   tryHash: text("try_hash").primaryKey(),
   email: text().notNull(),
   codeHash: text("code_hash").notNull(),
+  purpose: codePurpose().notNull(),
+  /** Waiting for the code: the account that someone is making. */
+  name: text(),
+  passwordHash: text("password_hash"),
   from: text().notNull(),
   tries: integer().notNull().default(0),
   used: boolean().notNull().default(false),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index().on(t.email, t.createdAt), index().on(t.from, t.createdAt)]);
+
+/** Wrong passwords of the last day, to slow down guessing. A correct one removes its own row. */
+export const signInTries = pgTable("sign_in_tries", {
+  id: serial().primaryKey(),
+  email: text().notNull(),
+  from: text().notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index().on(t.email, t.createdAt), index().on(t.from, t.createdAt)]);
