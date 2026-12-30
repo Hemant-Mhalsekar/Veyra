@@ -24,7 +24,7 @@ function arc(image: string, from: DOMRect, to: DOMRect, size: number, delay: num
 }
 /** The pouch jumps out of the button into the bag, and a few pieces of its fruit hop in after it. */
 function fly(button: HTMLElement, item: Pick<Item, "image" | "model">) {
-  const bag = document.getElementById("bag");
+  const bag = [...document.querySelectorAll<HTMLElement>("[data-bag]")].find((b) => b.offsetWidth); // the header on computers, the bottom bar on phones
   if (!bag || !document.documentElement.classList.contains("motion")) return landed();
   const from = button.getBoundingClientRect(), to = bag.getBoundingClientRect(), pieces = fruitsIn(item.model).map(pieceImage);
   void arc(item.image, from, to, 92, 0, 0, 70).then(landed);
@@ -39,7 +39,7 @@ export function AddButton({ item, quantity = 1, label = copy.product.add, classN
   const limit = Math.min(item.available[market], MAX_PER_LINE), none = item.available[market] < 1, full = inBag >= limit;
   return (
     <button ref={ref} type="button" className={`btn ${className}`} disabled={none || full} aria-label={`${none ? copy.product.soldOut : label}: ${item.name}`}
-      onClick={() => { cart.set(item.sku, Math.min(limit, inBag + quantity)); if (ref.current) fly(ref.current, item); }}>
+      onClick={() => { cart.set(item.sku, Math.min(limit, inBag + quantity)); if (ref.current) fly(ref.current, item); dispatchEvent(new CustomEvent("veyra:added", { detail: item.sku })); }}>
       {none ? copy.product.soldOut : full ? "All in your bag" : label}
     </button>
   );

@@ -40,6 +40,14 @@ export const copy = {
     { q: "Where do you deliver?", a: "Kuwait and India. Choose your country at the top of the page and prices switch to KWD or rupees." },
   ],
   signup: { title: "Join our email list", text: "New flavours and restocks. Nothing else.", label: "Email address", button: "Sign up", done: "You're in. Talk soon!" },
+  bundle: { openAll: "Open all five", hint: "Drag to turn, tap a pouch to open it", previous: "Previous pouch", next: "Next pouch" },
+  phone: {
+    pick: "Pick your flavour", swipe: "Swipe", tear: "Pull across to tear", rub: "Rub me",
+    tearTitle: "Tear it *open.*", tearText: "Drag your finger across the top.", tearTap: "Open it for me", close: "Seal it again",
+    water: "{n}% of the water gone", crunch: "All crunch, no water!", freeze: "Freeze it for me", again: "Rub it again",
+    trayTitle: "Give it a *tilt.*", trayText: "Tilt your phone, flick a piece, or tap the tray.", allow: "Turn on tilt",
+    nextCard: "Next card", home: "Home", track: "Track", bag: "Bag", keep: "Keep looking", view: "View bag",
+  },
   shop: { title: "Pure fruit, *six* ways.", text: "Six pouches and two bundles, all real freeze-dried fruit.", filters: { all: "All", fruit: "Pouches", bundles: "Bundles" } },
   story: {
     title: "Real fruit. *Zero* shortcuts.", text: "Veyra started with one simple wish: whole fruit that is light, crisp and ready anywhere, without syrup, oil or anything you can't pronounce.",

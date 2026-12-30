@@ -236,3 +236,38 @@ html.motion .ride { animation: ride 0.9s ease-in-out infinite; }
 @keyframes search-in { from { opacity: 0; translate: 0 -2.5rem; scale: 0.94; } }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes ride { 0%, 100% { rotate: -5deg; } 25% { translate: 0 -7px; } 50% { rotate: 5deg; } 75% { translate: 0 -7px; } }
+
+/* ---------- 3D canvases that may draw past their box ---------- */
+.spill { position: absolute; left: -28%; top: -24%; width: 156%; height: 148%; max-width: none; pointer-events: none; }
+@media (max-width: 1023px) { .spill { left: 50%; top: -14%; width: 100vw; height: 128%; translate: -50% 0; } }
+
+/* A bundle: five separate pouches, always sharp, that open like a hand of cards. */
+.bundle-fan { position: relative; width: min(100%, 34rem); aspect-ratio: 1.86; --w: 52%; --gap: 16.5%; }
+.bundle-fan img { position: absolute; bottom: 0; left: 50%; width: var(--w); height: auto; margin-left: calc(var(--w) / -2); transform-origin: 50% 120%; z-index: calc(5 - var(--a)); filter: drop-shadow(0 14px 12px rgb(5 44 31 / 0.3)); scale: calc(1 - var(--a) * 0.07); left: calc(50% + var(--d) * var(--gap)); transition: left 0.6s var(--ease-spring), rotate 0.6s var(--ease-spring), translate 0.5s var(--ease-spring), scale 0.5s var(--ease-spring); transition-delay: calc(var(--a) * 30ms); }
+.bundle-fan.is-open, .card.peek .bundle-fan { --gap: 18%; }
+.bundle-fan.is-open img, .card.peek .bundle-fan img { rotate: calc(var(--d) * 4.5deg); translate: 0 calc(var(--a) * 5% - 6%); }
+@media (hover: hover) {
+  .card:hover .bundle-fan { --gap: 19%; }
+  .card:hover .bundle-fan img { rotate: calc(var(--d) * 6deg); translate: 0 calc(var(--a) * 7% - 7%); }
+  .card:hover .bundle-fan img:hover { translate: 0 -20%; scale: 1.08; rotate: 0deg; transition-delay: 0s; }
+}
+
+/* ---------- Phone home ---------- */
+.ph-hero { display: flex; flex-direction: column; height: calc(100svh - 8.6rem - env(safe-area-inset-bottom)); min-height: 33rem; padding-bottom: 1rem; transition: color 0.4s; }
+.ph-swipe { position: absolute; inset: 0; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.hand { position: absolute; left: 50%; top: 52%; display: grid; justify-items: center; gap: 0.4rem; margin-left: -4rem; width: 8rem; pointer-events: none; filter: drop-shadow(0 6px 10px rgb(5 44 31 / 0.35)); }
+.hand span { border-radius: 99px; background: #fffaf0; color: var(--color-forest); padding: 0.2rem 0.8rem; font-size: 0.8125rem; font-weight: 600; white-space: nowrap; }
+.hand svg { animation: hand-swipe 1.9s ease-in-out infinite; }
+.hand[data-move="rub"] svg { animation-name: hand-rub; }
+html.motion .crunch { animation: crunch 0.75s var(--ease-spring); }
+html.flat .needs-motion { display: none; }
+.stack-card { position: absolute; inset: 0 0 1.5rem; translate: 0 calc(var(--at) * 0.95rem); scale: calc(1 - var(--at) * 0.055); rotate: calc(var(--at) * (var(--at) * 5deg - 7deg)); transition: translate 0.55s var(--ease-spring), scale 0.55s var(--ease-spring), rotate 0.55s var(--ease-spring); }
+.stack-card > .card { transition: transform 0.55s var(--ease-spring); }
+
+.bottom-bar { position: fixed; inset: auto 0 0; z-index: 50; display: grid; grid-template-columns: repeat(4, 1fr); height: calc(4.1rem + env(safe-area-inset-bottom)); background: #0e2f22; border-radius: 1.4rem 1.4rem 0 0; box-shadow: 0 -10px 30px -12px rgb(5 44 31 / 0.55); }
+.sheet { position: fixed; inset: auto 0 calc(3.2rem + env(safe-area-inset-bottom)); z-index: 45; padding: 0.7rem 1.25rem 2.2rem; border-radius: 1.8rem 1.8rem 0 0; background: #123a2b; color: var(--color-cream); box-shadow: 0 -18px 44px -14px rgb(5 44 31 / 0.6); touch-action: none; visibility: hidden; transform: translateY(105%); transition: transform 0.35s cubic-bezier(.5,0,.8,.5), visibility 0s 0.35s; }
+.sheet.is-up { visibility: visible; transform: none; transition: transform 0.6s var(--ease-spring); }
+
+@keyframes hand-swipe { 0%, 100% { translate: 2.6rem 0; rotate: 8deg; } 50% { translate: -2.6rem 0; rotate: -8deg; } }
+@keyframes hand-rub { 0%, 100% { translate: -2.2rem -0.8rem; } 25% { translate: 1.8rem -0.9rem; } 50% { translate: -1.6rem 0.7rem; } 75% { translate: 2.2rem 0.9rem; } }
+@keyframes crunch { 0% { scale: 1; } 25% { scale: 0.9; rotate: -3deg; } 55% { scale: 1.07; rotate: 2deg; } }

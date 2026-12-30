@@ -39,6 +39,8 @@ npm run db:setup
 - **Stock lives in dated batches.** Expired batches are never sold. A bundle has no stock of its own, it is limited by its scarcest pouch.
 - **Three.js and GSAP.** The home story is a function of one scroll number (`src/three/story-scene.ts`), so it plays backwards exactly. Phones get lighter materials. Visitors who prefer less motion, or whose browser has no 3D, get the same story as still pictures.
 
+- **Phones have their own home page** (`src/components/phone`): swipe a pouch to change flavour, tear it open, rub a kiwi until it is freeze-dried, tilt a tray of pieces, flick cards. Every gesture also has a button, and normal scrolling always works.
+- **Bundles** are shown as five real pouches: a fan on cards, a 3D turntable on their own page (`src/three/bundle-scene.ts`).
 - **Background.** Fruit slices wander behind every section (`src/fx/slices.ts`): they turn faint behind text, and burst into dried pieces when clicked. Products get a soft juice blot (`src/fx/splat.ts`). Sections meet in a vector wave (`src/components/edge.tsx`). All of it is off for visitors who prefer less motion.
 
 ```

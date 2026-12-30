@@ -49,9 +49,9 @@ export function Header({ items }: { items: Found[] }) {
         <nav aria-label="Main" className="hidden gap-8 text-[0.9375rem] font-semibold lg:flex">{links(false)}</nav>
         <div className="flex items-center gap-1.5 sm:gap-3">
           <MarketSwitch />
-          <button type="button" aria-label={copy.search.title} onClick={() => setSearching(true)} className="hidden size-11 place-items-center rounded-full hover:text-gold sm:grid"><Icon name="search" /></button>
+          <button type="button" aria-label={copy.search.title} onClick={() => setSearching(true)} className="grid size-11 place-items-center rounded-full hover:text-gold"><Icon name="search" /></button>
           <Link href="/account" aria-label={copy.footer.account} className="hidden size-11 place-items-center rounded-full hover:text-gold sm:grid"><Icon name="person" /></Link>
-          <Link ref={bag} id="bag" href="/cart" aria-label={`${copy.nav.bag}, ${count} ${count === 1 ? "item" : "items"}`} className="relative grid size-11 place-items-center rounded-full hover:text-gold">
+          <Link ref={bag} data-bag="" href="/cart" aria-label={`${copy.nav.bag}, ${count} ${count === 1 ? "item" : "items"}`} className="relative grid size-11 place-items-center rounded-full hover:text-gold max-md:hidden">
             <Icon name="bag" size={24} />
             {count > 0 && <span className="absolute right-0 top-0 grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1 text-xs font-bold tabular-nums text-forest">{count}</span>}
           </Link>
