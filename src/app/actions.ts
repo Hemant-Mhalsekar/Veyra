@@ -3,11 +3,13 @@ import { updateTag } from "next/cache";
 import { z } from "zod";
 import { getDb, hasDatabase } from "@/db";
 import { createOrder, findOrder, payOrder, type Problem } from "@/db/orders";
+import { gatewayOrderOf, settle, startPayment } from "@/db/payments";
 import { messages, subscribers } from "@/db/schema";
 import { copy } from "@/content/en";
 import { CATALOGUE_TAG } from "@/lib/catalogue";
 import { MARKET_CODES } from "@/lib/markets";
 import { checkoutSchema, placeShape, tidyNumber, type Order, type PlaceInput, type PlaceResult } from "@/lib/order";
+import { checkPayment, keyId, paymentsOn } from "@/lib/razorpay";
 
 export type FormState = { ok: boolean; text: string; fields?: string[] } | null;
 
@@ -16,8 +18,8 @@ const market = z.enum(MARKET_CODES as ["kw", "in"]).catch("kw");
 const signup = z.object({ email, market });
 const contact = z.object({ name: z.string().trim().min(1).max(100), email, body: z.string().trim().min(1).max(3000), market });
 
-/** People never see the "website" field, so only bots fill it in. */
-const isBot = (form: FormData) => Boolean(form.get("website"));
+/** People never see the "leave_empty" field, so only bots fill it in. */
+const isBot = (form: FormData) => Boolean(form.get("leave_empty"));
 /** Without a real database, messages would vanish on the next restart, so say so instead of pretending. */
 const closed = () => process.env.NODE_ENV === "production" && !hasDatabase();
 
@@ -57,17 +59,22 @@ const why = (p: Problem) => {
 /** Checks everything again on the server, saves the order and holds its pouches. Nothing the browser says about money is trusted. */
 export async function placeOrder(input: PlaceInput): Promise<PlaceResult> {
   const sent = placeShape.safeParse(input);
-  if (!sent.success || sent.data.website) return { ok: false, text: copy.form.failed };
-  const { market, form, bag, total, requestId } = sent.data, checked = checkoutSchema(market).safeParse(form);
+  if (!sent.success) return { ok: false, text: copy.form.failed };
+  const { market, form, bag, total, requestId, replaces } = sent.data, checked = checkoutSchema(market).safeParse(form);
   if (!checked.success) return { ok: false, text: copy.checkout.fix, fields: Object.fromEntries(checked.error.issues.map((i) => [String(i.path[0]), i.message]).reverse()) };
   if (closed()) return { ok: false, text: copy.form.closed };
   try {
-    const db = await getDb(), saved = await createOrder(db, { requestId, market, form: checked.data, bag, total });
+    const db = await getDb(), saved = await createOrder(db, { requestId, market, form: checked.data, bag, total, replaces });
     if ("problem" in saved) {
       updateTag(CATALOGUE_TAG); // the page was showing an old price or stock number
-      return { ok: false, text: why(saved) };
+      return { ok: false, late: saved.problem === "late", text: why(saved) };
     }
-    // Razorpay goes here. Until then every order counts as paid, and no money moves.
+    if (saved.status !== "awaiting_payment") return { ok: true, order: saved.order }; // paid already, and the browser missed the answer
+    if (paymentsOn()) {
+      const p = await startPayment(db, saved.order);
+      return { ok: true, order: saved.order, pay: { key: keyId(), gatewayOrder: p.gatewayOrder, amount: p.amount, currency: p.currency, number: saved.order.number, seconds: Math.floor((saved.holdUntil.getTime() - Date.now()) / 1000) } };
+    }
+    // No Razorpay keys on this computer: count the order as paid, so the shop can still be tried.
     const paid = await payOrder(db, saved.order.number, "demo");
     if (paid === "short" || paid === "unknown") return { ok: false, text: copy.form.failed };
     updateTag(CATALOGUE_TAG);
@@ -75,6 +82,23 @@ export async function placeOrder(input: PlaceInput): Promise<PlaceResult> {
   } catch (error) {
     console.error("Order failed", error);
     return { ok: false, text: copy.form.failed };
+  }
+}
+
+const receipt = z.object({ number: z.string().max(20), paymentId: z.string().max(60), signature: z.string().max(200) });
+/** The browser says it paid. Razorpay's signature proves it, and the payment itself is read back from Razorpay. */
+export async function confirmPayment(input: z.infer<typeof receipt>): Promise<"paid" | "refunded" | "waiting"> {
+  const data = receipt.safeParse(input);
+  if (!data.success) return "waiting";
+  try {
+    const db = await getDb(), gatewayOrder = await gatewayOrderOf(db, data.data.number);
+    if (!gatewayOrder || !checkPayment(gatewayOrder, data.data.paymentId, data.data.signature)) return "waiting";
+    const result = await settle(db, data.data.paymentId);
+    if (result === "paid") updateTag(CATALOGUE_TAG);
+    return result === "ignored" ? "waiting" : result;
+  } catch (error) {
+    console.error("Payment check failed", error); // the webhook will finish it
+    return "waiting";
   }
 }
 

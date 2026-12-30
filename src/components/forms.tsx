@@ -6,7 +6,7 @@ import { fruitRain } from "@/fx/events";
 import { useMarket } from "./store";
 
 function Hidden() {
-  return <><input type="hidden" name="market" value={useMarket()} /><input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" /></>;
+  return <><input type="hidden" name="market" value={useMarket()} /><input name="leave_empty" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" /></>;
 }
 /** Says what happened, and celebrates when it worked. */
 function Answer({ state }: { state: FormState }) {

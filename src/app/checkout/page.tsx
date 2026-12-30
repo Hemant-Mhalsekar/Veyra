@@ -6,6 +6,7 @@ import { Reveal } from "@/components/reveal";
 import { Letters } from "@/components/ui";
 import { copy } from "@/content/en";
 import { getCatalogue } from "@/lib/catalogue";
+import { paymentsOn } from "@/lib/razorpay";
 
 export const metadata: Metadata = { title: "Checkout", description: "Tell us where your fruit should go.", robots: { index: false } };
 
@@ -16,7 +17,7 @@ export default async function Page() {
       <Edge colour="var(--color-forest)" />
       <div className="wrap">
         <Reveal as="h1" className="heading "><Letters text={copy.checkout.title} /></Reveal>
-        <Checkout items={await getCatalogue()} />
+        <Checkout items={await getCatalogue()} pays={paymentsOn()} />
       </div>
     </div>
   );

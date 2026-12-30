@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, inArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, ne, or, sql, type SQL } from "drizzle-orm";
 import { priceCart, type CartLine } from "@/lib/cart-logic";
 import { queryCatalogue } from "@/lib/catalogue-query";
 import type { Market } from "@/lib/markets";
@@ -10,8 +10,9 @@ export const HOLD_MINUTES = 15;
 /** Enough for a real customer, and stops one person from emptying the shelves of a demo shop. */
 export const MAX_PER_HOUR = 5;
 
-export type NewOrder = { requestId: string; market: Market; form: Record<string, string | undefined>; bag: CartLine[]; total: number };
-export type Problem = { problem: "gone" | "price" | "busy" } | { problem: "short"; name: string; left: number };
+export type NewOrder = { requestId: string; market: Market; form: Record<string, string | undefined>; bag: CartLine[]; total: number; replaces?: string };
+export type Saved = { order: Order; status: (typeof orders.$inferSelect)["status"]; holdUntil: Date };
+export type Problem = { problem: "gone" | "price" | "busy" | "late" } | { problem: "short"; name: string; left: number };
 type Need = Map<number, number>;
 /** Thrown inside a transaction so that everything in it is undone. */
 class Stop extends Error { constructor(readonly why: Problem) { super(why.problem); } }
@@ -71,15 +72,19 @@ async function load(db: Db, where: SQL | undefined) {
 }
 
 /** Saves an unpaid order and holds its pouches for 15 minutes. Prices and stock are read fresh from the database. */
-export async function createOrder(db: Db, input: NewOrder): Promise<{ order: Order } | Problem> {
+export async function createOrder(db: Db, input: NewOrder): Promise<Saved | Problem> {
   const { requestId, market, form, bag } = input;
   const known = await load(db, eq(orders.requestId, requestId));
-  if (known) return { order: known.order };
+  const again = (k: NonNullable<typeof known>): Saved | Problem => k.row.status === "cancelled" || (k.row.status === "awaiting_payment" && k.row.holdUntil.getTime() <= Date.now())
+    ? { problem: "late" } : { order: k.order, status: k.row.status, holdUntil: k.row.holdUntil };
+  if (known) return again(known);
   try {
-    const order = await db.transaction(async (tx) => {
+    const saved = await db.transaction(async (tx): Promise<Saved | null> => {
+      // The customer closed the payment window and changed something: let go of what the earlier try was holding.
+      if (input.replaces) await tx.update(orders).set({ status: "cancelled" }).where(and(eq(orders.requestId, input.replaces), eq(orders.status, "awaiting_payment")));
       const email = (form.email ?? "").toLowerCase(), phone = form.phone ?? "";
       const [{ recent }] = await tx.select({ recent: sql<number>`count(*)::int` }).from(orders)
-        .where(and(or(sql`lower(${orders.email}) = ${email}`, eq(orders.phone, phone)), sql`${orders.createdAt} > now() - interval '1 hour'`));
+        .where(and(or(sql`lower(${orders.email}) = ${email}`, eq(orders.phone, phone)), ne(orders.status, "cancelled"), sql`${orders.createdAt} > now() - interval '1 hour'`));
       if (recent >= MAX_PER_HOUR) throw new Stop({ problem: "busy" });
 
       const items = await queryCatalogue(tx), { rows } = priceCart(bag, items, market);
@@ -108,16 +113,16 @@ export async function createOrder(db: Db, input: NewOrder): Promise<{ order: Ord
       }
       await tx.insert(orderItems).values(lines);
       await tx.insert(stockHolds).values(picks.map((p) => ({ ...p, orderId: row.id })));
-      return { ...made, placedAt: row.createdAt.getTime() };
+      return { order: { ...made, placedAt: row.createdAt.getTime() }, status: row.status, holdUntil: row.holdUntil };
     });
-    if (order) return { order };
+    if (saved) return saved;
   } catch (error) {
     if (error instanceof Stop) return error.why;
     throw error;
   }
   const twin = await load(db, eq(orders.requestId, requestId));
   if (!twin) throw new Error("The order could not be saved.");
-  return { order: twin.order };
+  return again(twin);
 }
 
 /**
