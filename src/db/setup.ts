@@ -4,10 +4,12 @@ import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Pool } from "pg";
 import * as schema from "./schema";
 import { seed } from "./seed";
+import { databaseUrl } from "./url";
 
 async function main() {
-  if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is missing. Put it in .env.local first (see .env.example).");
-  const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+  const connectionString = databaseUrl();
+  if (!connectionString) throw new Error("DATABASE_URL is missing. Put it in .env.local first (see .env.example).");
+  const pool = new Pool({ connectionString });
   try {
     const db = drizzle(pool, { schema });
     await migrate(db, { migrationsFolder: "drizzle" });
