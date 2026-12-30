@@ -45,7 +45,7 @@ export class Slices {
   readText() {
     const at = this.box.getBoundingClientRect();
     const range = document.createRange();
-    this.words = [...this.section.querySelectorAll<HTMLElement>(CALM)].filter((e) => !e.closest(".card") && e.offsetWidth && getComputedStyle(e.closest(".scene-copy") ?? e).opacity !== "0").map((e) => {
+    this.words = [...this.section.querySelectorAll<HTMLElement>(CALM)].filter((e) => !e.closest(".card") && e.offsetWidth && !e.closest("[inert]")).map((e) => {
       range.selectNodeContents(e); // the words themselves, not the empty space after them
       const r = range.getBoundingClientRect();
       return { l: r.left - at.left - 12, t: r.top - at.top - 6, r: r.right - at.left + 12, b: r.bottom - at.top + 6 };
@@ -119,7 +119,7 @@ export class Slices {
 
   update(dt: number) {
     this.clock += dt;
-    const { w, h, clock: t } = this, top = this.box.getBoundingClientRect().top, middle = innerHeight * 0.52;
+    const { w, h, clock: t } = this, top = this.options.dry ? this.box.getBoundingClientRect().top : 0, middle = innerHeight * 0.52;
     for (const s of this.slices) {
       if (s.hidden > 0 && (s.hidden -= dt) <= 0) { s.hidden = 0; s.x = Math.max(40, Math.min(w - 40, s.x)); }
       s.show += ((s.hidden ? 0 : 1) - s.show) * (1 - Math.exp(-dt * 7));

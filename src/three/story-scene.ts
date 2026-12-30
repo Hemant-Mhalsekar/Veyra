@@ -115,7 +115,11 @@ export class StoryScene {
       group.forEach((a) => this.scene.add(a.root));
       this.clusters.push(group);
     }
-    if (!this.dead) await this.renderer.compileAsync(this.scene, this.camera);
+    if (this.dead) return;
+    await this.renderer.compileAsync(this.scene, this.camera);
+    // One of each shape is enough: copies share it.
+    const first = <V,>(list: Iterable<V[]>) => [...list].map((l) => l[0]);
+    this.cold = [...["pouch-mixed", "kiwi-slice", ...FRUIT.map((f) => f.whole)].map((id) => this.actors.get(id)!), ...first(this.orbiters.values())].map((a) => a.root);
   }
 
   /** Pouches drop in one after another, squash and settle. */
@@ -210,19 +214,47 @@ export class StoryScene {
   /** Returns true when a pouch was hit. */
   poke(x: number, y: number) { const f = this.hit(x, y); if (f) this.hop(f); return f !== null; }
 
-  resize() {
-    const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight;
-    this.renderer.setSize(w, h, false);
+  private quality = 1;
+  private pace = 1 / 60;
+  private slow = 0;
+  /** `screen` is the height everything is composed for. The canvas can be taller, to cover phones that hide their address bar. */
+  resize(screen = this.screen) {
+    this.screen = screen || this.canvas.clientHeight || innerHeight;
+    const w = this.canvas.clientWidth || innerWidth, h = this.screen, tall = Math.max(h, this.canvas.clientHeight);
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.lite ? 1.5 : 1.75) * this.quality);
+    this.renderer.setSize(w, tall, false);
     this.camera.aspect = w / h;
     this.camera.position.set(0, 0.12, 10.03);
     this.camera.lookAt(0, 0, 0);
-    this.camera.updateProjectionMatrix();
+    this.camera.setViewOffset(w, h, 0, 0, w, tall);
     this.wide = w / h > 1;
     this.halfW = 2.5 * (w / h);
   }
 
+  private screen = 0;
+  /** If frames come too slowly for a while, draw a little less sharp. Smooth matters more than sharp while scrolling. */
+  private keepUp(dt: number) {
+    this.pace += (dt - this.pace) * 0.05;
+    this.slow = this.pace > 0.0215 ? this.slow + dt : 0;
+    if (this.slow > 1.2 && this.quality > 0.62) { this.quality *= 0.85; this.slow = 0; this.resize(); }
+  }
+  private cold: T.Object3D[] = [];
+  /** Shows new models to the graphics card one per frame, on a single pixel, so none of them causes a hiccup when it first appears. */
+  private warmUp() {
+    const next = this.cold.pop();
+    if (!next) return;
+    for (const o of this.scene.children) if (o instanceof T.Group) o.visible = false;
+    next.position.set(0, 0, 0); next.scale.setScalar(0.4); next.visible = true;
+    const size = this.renderer.getSize(new T.Vector2());
+    this.renderer.setViewport(0, 0, 1, 1);
+    this.renderer.render(this.scene, this.camera);
+    this.renderer.setViewport(0, 0, size.x, size.y);
+    next.visible = false;
+  }
   update(dt: number) {
     if (this.dead) return;
+    this.warmUp();
+    this.keepUp(dt);
     this.clock += dt;
     const p = this.pointer, k = 1 - Math.exp(-dt * 5);
     p.x += (p.tx - p.x) * k;
@@ -250,7 +282,7 @@ export class StoryScene {
       if (!a || !d || leave > 0.995) return;
       const s = wide ? (1.04 - far * 0.12) * fit : far === 1 ? 0.6 : 0;
       const bob = Math.sin(clock * 1.3 + i * 1.7) * 0.045;
-      const x = d * (wide ? 1.52 * fit : 0.86) * (1 + leave * 1.9), y = -0.72 - far * 0.03 + bob + leave * (0.5 + far * 0.9);
+      const x = d * (wide ? 1.52 * fit : 0.86) * (1 + leave * 2.7), y = -0.72 - far * 0.03 + bob + leave * (0.5 + far * 0.9);
       a.open(0);
       a.place(x, y, -far * (wide ? 0.5 : 0.9) + leave * 1.6, s, p.y * 0.05, -d * 0.13 + p.x * 0.22 + leave * d * 1.6, -d * 0.045 + Math.sin(clock + i * 2) * 0.015 - leave * d * 0.5);
       this.shadow(i, x, -0.72 - s - 0.1, a, s, 1 - leave);
@@ -265,7 +297,7 @@ export class StoryScene {
     if (mango && flip < Math.PI / 2 && t < 4) {
       const closed = 1 - ramp(t, 1.62, 1.8);
       mango.open(this.tap.open * closed);
-      mango.place(x, y, meet * 0.3, s, p.y * 0.06, sway + ramp(t, 0.92, 1.55) * TAU + flip, 0);
+      mango.place(x, y, meet * 0.3, s, p.y * 0.06, sway + ramp(t, 0.72, 1.62) * TAU + flip, 0);
       if (leave < 1) this.shadow(2, x, -0.72 - s0 - 0.1, mango, s, 1 - leave);
     }
     if (mixed && flip >= Math.PI / 2 && t < 3.05) {
@@ -280,7 +312,7 @@ export class StoryScene {
       // Golden-angle spread over a fan above the pouch, plus a few that tumble down the sides.
       const angle = 0.12 + ((i * 0.618) % 1) * (Math.PI - 0.24), far = 0.6 + 1.45 * Math.sqrt((i + 0.5) / this.bits.length);
       const right = Math.cos(angle) > 0, sideways = wide ? (right ? 0.95 : 1.5) : 0.5, down = i % 7 === 3 ? -1.5 : 0;
-      const dx = Math.cos(angle) * far * sideways, dy = Math.sin(angle) * far * (wide ? 0.92 : 0.64) + down, grow = go * (1 + away * 2.4);
+      const dx = Math.cos(angle) * far * sideways, dy = Math.sin(angle) * far * (wide ? 0.92 : 0.64) + down, grow = go * (1 + away * 2.4) * (1 + clamp((t - 2.25) / 0.4) * 0.16);
       const float = Math.sin(clock * 1.1 + i) * 0.06 * go;
       a.place(at.x + dx * grow, at.y + at.s * 0.8 + dy * grow + float, 0.35 + ((i * 0.37) % 1) * 1.1 * go + away * 2.5, (wide ? 0.19 : 0.13) * (0.75 + ((i * 0.53) % 1) * 0.6) * Math.min(go, 1.1) * (1 - away), i + clock * 0.35 + go * 3, i * 2 + clock * 0.28, i * 1.3);
     }
@@ -300,9 +332,9 @@ export class StoryScene {
     const at = wide ? { x: Math.max(-2, -this.halfW * 0.47), y: -0.12, s: Math.min(1.72, this.halfW * 0.42) } : { x: 0, y: 0.22, s: 0.86 };
     const flip = ramp(t, 3.26, 3.5) * Math.PI;
     if (fresh && dry && shown) {
-      const x = lerp(wide ? 2.05 : 0, at.x, inn) - out * 1.5, y = lerp(0, at.y, inn) + out * 4, s = at.s * pop(t, 2.64, 3.02) * (1 - out * 0.5);
+      const x = lerp(wide ? 2.05 : 0, at.x, inn) - out * 1.5, y = lerp(0, at.y, inn) + out * 4, s = at.s * pop(t, 2.64, 3.02) * (0.96 + clamp((t - 3) / 0.75) * 0.08) * (1 - out * 0.5);
       const a = flip < Math.PI / 2 ? fresh : dry, spin = flip < Math.PI / 2 ? flip : flip - Math.PI;
-      a.fit.rotation.set(Math.PI / 2, clock * 0.12, 0); // the cut face looks at the camera and turns slowly
+      a.fit.rotation.set(Math.PI / 2, clock * 0.1 + t * 2.2, 0); // the cut face looks at the camera and turns slowly
       a.place(x, y, 0.2, Math.max(0, a === dry ? s * 0.94 : s), p.y * 0.14 - 0.08, spin + p.x * 0.3 + Math.sin(clock * 0.6) * 0.12 + (1 - inn) * 2.5, 0);
     }
     // Water leaving the slice.
@@ -322,7 +354,7 @@ export class StoryScene {
 
   private freshToDried() {
     const { t, wide, clock } = this, unit = wide ? 1 : 0.62, base = wide ? -1 : -0.5, reach = this.halfW + 1;
-    const ring = pop(t, 3.94, 4.12) * (1 - ramp(t, 4.76, 4.92));
+    const ring = pop(t, 3.94, 4.12) * (1 - ramp(t, 4.68, 4.82));
     this.hoop.visible = ring > 0.01 && t > 3.94;
     this.hoop.position.set(0, base + 0.78 * unit + Math.sin(clock * 1.4) * 0.02, 0);
     this.hoop.rotation.set(0, 1.12 + Math.sin(clock * 0.8) * 0.05, 0);
