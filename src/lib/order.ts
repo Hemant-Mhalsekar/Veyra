@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Item } from "./catalogue-query";
 import type { CartLine } from "./cart-logic";
-import { priceCart } from "./cart-logic";
+import { MAX_PER_LINE, priceCart } from "./cart-logic";
 import type { Market } from "./markets";
 
 /** SAMPLE delivery prices in fils and paise. The dashboard will own these numbers. */
@@ -63,6 +63,19 @@ export function orderNumber() {
 /** Simulated courier: minutes after the order until each step. Real steps will come from the dashboard. */
 export const STEPS = [{ name: "Order placed", after: 0 }, { name: "Packed", after: 1 }, { name: "On the way", after: 3 }, { name: "Delivered", after: 8 }] as const;
 export const stepAt = (placedAt: number, now: number) => STEPS.findLastIndex((s) => now - placedAt >= s.after * 60_000);
+
+/** What the browser sends. The total is only compared, never trusted: it catches a price that changed while someone was typing. */
+export const placeShape = z.object({
+  requestId: z.uuid(), market: z.enum(["kw", "in"]), total: z.number().int(), website: z.string().optional(),
+  form: z.record(z.string().max(20), z.string().max(200)),
+  bag: z.array(z.object({ sku: z.string().max(60), quantity: z.number().int().min(1).max(MAX_PER_LINE) })).min(1).max(30)
+    .refine((bag) => new Set(bag.map((l) => l.sku)).size === bag.length),
+});
+export type PlaceInput = z.infer<typeof placeShape>;
+export type PlaceResult = { ok: true; order: Order } | { ok: false; text: string; fields?: Record<string, string> };
+
+/** "vy abc 123" and "VY-ABC123" are the same order. */
+export const tidyNumber = (typed: string) => `VY-${typed.toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^VY/, "")}`;
 
 const orderShape = z.object({
   number: z.string(), market: z.enum(["kw", "in"]), placedAt: z.number(), name: z.string(), phone: z.string(), address: z.string(),

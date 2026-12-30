@@ -16,7 +16,7 @@ Open http://localhost:3000. No database is needed: without `DATABASE_URL` the sh
 
 1. Create a free project at neon.com and copy the pooled connection string.
 2. Copy `.env.example` to `.env.local` and paste the string after `DATABASE_URL=`.
-3. Create the tables and the sample products. Running it again is safe and never undoes a price you changed.
+3. Create the tables and the sample products. Run it again after pulling a change that adds a file to `drizzle/`. That is safe and never undoes a price you changed.
 
 ```bash
 npm run db:setup
@@ -29,6 +29,7 @@ npm run db:setup
 | `npm run dev` | Start the shop on your computer |
 | `npm run build` | Build it the way Vercel does |
 | `npm test` | Money, stock, bundle and bag tests |
+| `TEST_DATABASE_URL=... npm test` | Also race real connections for the last pouch. Use an EMPTY throwaway database: it is wiped |
 | `npm run lint` / `npm run typecheck` | Code checks |
 | `npm run db:generate` | Write a new migration after changing `src/db/schema.ts` |
 
@@ -37,6 +38,7 @@ npm run db:setup
 - **Next.js, TypeScript, Tailwind.** Every page is prebuilt and holds both prices; the country switch only changes which one shows. Visitors do not wake the database.
 - **Postgres with Drizzle.** Money is stored as whole fils or paise. Prices are set by hand per country and never converted.
 - **Stock lives in dated batches.** Expired batches are never sold. A bundle has no stock of its own, it is limited by its scarcest pouch.
+- **Orders** (`src/db/orders.ts`). The server checks the form, price and stock again, then holds the pouches for 15 minutes, soonest-expiring batch first. An unpaid hold simply runs out, so nothing has to clean it up. Batches are locked while an order is made, so the last pouch is never sold twice, and pressing the button twice makes one order.
 - **Three.js and GSAP.** The home story is a function of one scroll number (`src/three/story-scene.ts`), so it plays backwards exactly. Phones get lighter materials. Visitors who prefer less motion, or whose browser has no 3D, get the same story as still pictures.
 
 - **Phones have their own home page** (`src/components/phone`): swipe a pouch to change flavour, tear it open, rub a kiwi until it is freeze-dried, tilt a tray of pieces, flick cards. Every gesture also has a button, and normal scrolling always works.
@@ -56,4 +58,4 @@ public/models    3D models
 
 ## Not built yet
 
-The order system behind the pages, payments, customer sign-in, and the admin dashboard. Checkout, tracking and "your orders" already work as a demo: orders are saved only in the visitor's browser (`src/lib/order.ts`), and the courier is simulated.
+Payments, customer sign-in, and the admin dashboard. Orders are real (saved in the database, stock taken from it) but count as paid straight away, and the courier on the tracking page is simulated.

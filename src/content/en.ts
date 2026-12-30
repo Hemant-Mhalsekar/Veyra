@@ -74,13 +74,18 @@ export const copy = {
   cart: { title: "Your bag.", empty: "Your bag is empty. It would like some mango.", browse: "Browse flavours", summary: "Order summary", subtotal: "Subtotal", delivery: "Delivery", total: "Total", checkout: "Go to checkout", free: "Free", away: "Add {n} more for free delivery", unlocked: "You have free delivery!", remove: "Remove", short: "Only {n} left. Lower the quantity to continue." },
   checkout: {
     title: "Almost *crunch* time.", contact: "Who is it for?", address: "Where should it go?", payment: "Payment", optional: "optional",
-    payNote: "This is a demo checkout. No card details are asked for and no money is taken.", place: "Place demo order", placing: "Packing your order…",
+    payNote: "No card details are asked for and no money is taken. Test payments come next.", place: "Place demo order", placing: "Packing your order…",
     fix: "Please check the highlighted fields.", back: "Back to your bag", other: "Delivering somewhere else? Change the country at the top of the page.",
-    saved: "Your details stay in this browser. They are not sent anywhere.",
+    saved: "We keep these details with your order.",
+    demoTitle: "This is a demo shop.", demo: "Nothing will be delivered, so please use a made-up name, number and address. Your email is only needed if you want to find the order again.",
+    problem: {
+      gone: "Something in your bag is no longer sold. Please check your bag.", price: "A price just changed. Please check the new total and try again.",
+      busy: "That's a lot of orders in one hour. Please try again a little later.", short: "Only {n} left of {name}. Please change your bag.", out: "{name} just sold out. Please take it out of your bag.",
+    },
   },
   confirmed: { title: "It's in the *bag!*", text: "Thank you, {name}. Your demo order is saved.", number: "Order number", to: "Going to", track: "Track this order", more: "Keep browsing", none: "No order here yet." },
   track: {
-    title: "Where's my *fruit?*", text: "Type your order number to follow your pouches home.", label: "Order number", placeholder: "VY-ABC123", button: "Find my order", missing: "We can't find that number in this browser. Check it and try again.",
+    title: "Where's my *fruit?*", text: "Type your order number to follow your pouches home.", label: "Order number", placeholder: "VY-ABC123", button: "Find my order", missing: "We can't find an order with that number and email. Check both and try again.", elsewhere: "That order isn't in this browser. Type the email you ordered with and we'll look it up.", looking: "Looking…",
     recent: "Your orders", simulated: "Demo courier: the steps move forward by themselves over about eight minutes.", states: ["We've got your order.", "Your pouches are packed and ready.", "Your fruit is on the road.", "Delivered. Happy crunching!"],
   },
   account: {
@@ -108,15 +113,15 @@ export const policies = {
     { title: "Refunds", text: "Refunds go back to the way you paid. No real payments are taken on this demo shop." },
   ] },
   privacy: { title: "Privacy", intro: "What this website keeps, in plain words.", sections: [
-    { title: "In your browser", text: "Your country choice is kept in a cookie. Your bag and any demo orders, including the name, phone number and address you type, are kept in your browser's storage. They are not sent to us." },
-    { title: "What you send us", text: "If you join the email list or send a message, we keep what you typed in our database so that we can write back to you." },
+    { title: "In your browser", text: "Your country choice is kept in a cookie. Your bag is kept in your browser's storage, and so is a copy of your orders so that this browser can show them to you." },
+    { title: "What you send us", text: "When you place a demo order we keep your name, phone number, email, address and what you ordered in our database. If you join the email list or send a message, we keep what you typed in our database so that we can write back to you." },
     { title: "What we don't do", text: "No ads, no tracking cookies, and no selling of your details." },
-    { title: "Removing it", text: "Clear your orders on the account page, or clear this website's data in your browser. To have a message or your email removed, write to us." },
+    { title: "Removing it", text: "Clear your orders on the account page, or clear this website's data in your browser. To have an order, a message or your email removed from our database, write to us." },
   ] },
   terms: { title: "Terms", intro: "The short version.", sections: [
     { title: "A portfolio project", text: "Veyra is shown here as a portfolio project. Products, prices, stock and orders are samples. Nothing is sold, and no money is taken." },
     { title: "Pictures and words", text: "The pouches, 3D fruit and text on this site were made for Veyra. Please ask before using them somewhere else." },
-    { title: "Using the site", text: "Please don't try to break it, and don't type details into the demo checkout that you would not want saved in your browser." },
+    { title: "Using the site", text: "Please don't try to break it, and use made-up details in the demo checkout." },
   ] },
 } as const;
 export type PolicyName = keyof typeof policies;

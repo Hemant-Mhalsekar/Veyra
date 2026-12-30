@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { Suspense } from "react";
 import { Footer } from "@/components/footer";
 import { BottomBar } from "@/components/phone/bottom-bar";
 import { Header } from "@/components/header";
 import { KeepSettings } from "@/components/keep-settings";
 import { SmoothScroll } from "@/components/smooth-scroll";
+import { PathWatcher } from "@/components/use-path";
 import { getCatalogue } from "@/lib/catalogue";
 import { DEFAULT_MARKET, MARKET_COOKIE, MARKET_CODES } from "@/lib/markets";
 import "./globals.css";
@@ -32,6 +34,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <head><script dangerouslySetInnerHTML={{ __html: early }} /></head>
       <body className="flex min-h-svh flex-col">
         <a href="#main" className="btn fixed left-4 top-2 z-100 -translate-y-24 focus:translate-y-0">Skip to content</a>
+        <Suspense fallback={null}><PathWatcher /></Suspense>
         <KeepSettings />
         <SmoothScroll />
         <Header items={items} />

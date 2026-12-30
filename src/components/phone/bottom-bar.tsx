@@ -26,7 +26,7 @@ export function BottomBar({ items }: { items: Item[] }) {
     addEventListener("veyra:added", show);
     return () => { clearTimeout(wait); removeEventListener("veyra:landed", land); removeEventListener("veyra:added", show); };
   }, []);
-  const item = items.find((i) => i.sku === added), open = up && Boolean(item) && path !== "/cart", { subtotal } = priceCart(bag, items, market), fee = deliveryFee(subtotal, market);
+  const item = items.find((i) => i.sku === added), open = up && Boolean(item) && count > 0 && !["/cart", "/checkout", "/order-confirmed"].includes(path), { subtotal } = priceCart(bag, items, market), fee = deliveryFee(subtotal, market);
   const at = TABS.findIndex(([href]) => (href === "/" ? path === "/" : path.startsWith(href)));
   return (
     <div className="md:hidden">

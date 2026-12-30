@@ -1,11 +1,11 @@
 "use client";
 import Lenis from "lenis";
-import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { usePath } from "./use-path";
 
 /** Soft wheel scrolling on computers. Phones keep their own natural scrolling. */
 export function SmoothScroll() {
-  const lenis = useRef<Lenis | null>(null), path = usePathname();
+  const lenis = useRef<Lenis | null>(null), path = usePath();
   useEffect(() => {
     if (!document.documentElement.classList.contains("motion") || !matchMedia("(pointer: fine)").matches) return;
     const l = new Lenis({ lerp: 0.11, autoRaf: true, anchors: true });
