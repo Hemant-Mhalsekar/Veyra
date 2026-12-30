@@ -74,11 +74,16 @@ export const copy = {
   cart: { title: "Your bag.", empty: "Your bag is empty. It would like some mango.", browse: "Browse flavours", summary: "Order summary", subtotal: "Subtotal", delivery: "Delivery", total: "Total", checkout: "Go to checkout", free: "Free", away: "Add {n} more for free delivery", unlocked: "You have free delivery!", remove: "Remove", short: "Only {n} left. Lower the quantity to continue." },
   checkout: {
     title: "Almost *crunch* time.", contact: "Who is it for?", address: "Where should it go?", payment: "Payment", optional: "optional",
-    payNote: "No card details are asked for and no money is taken. Test payments come next.", place: "Place demo order", placing: "Packing your order…",
+    payNote: "No card details are asked for and no money is taken.", place: "Place demo order", placing: "Packing your order…",
     fix: "Please check the highlighted fields.", back: "Back to your bag", other: "Delivering somewhere else? Change the country at the top of the page.",
     saved: "We keep these details with your order.",
     demoTitle: "This is a demo shop.", demo: "Nothing will be delivered, so please use a made-up name, number and address. Your email is only needed if you want to find the order again.",
+    pay: "Pay {n}", checking: "Checking your payment…",
+    payTest: "Razorpay opens in test mode, so no real money moves. Use the test card 4100 2800 0000 1007 with any future date and any CVV. Never type a real card here.",
+    closed: "You closed the payment window. Your pouches are held for 15 minutes, so you can press the button to try again.", noWindow: "The payment window didn't open. Check your connection, or pause your ad blocker, and try again.",
+    refunded: "Your pouches sold out before the payment arrived, so it is being refunded in full.", pending: "Your payment went through and we're still confirming it. Please don't pay again. Look up order {n} with your email in a minute.",
     problem: {
+      late: "Your 15 minutes ran out. Press the button again to start a fresh payment.",
       gone: "Something in your bag is no longer sold. Please check your bag.", price: "A price just changed. Please check the new total and try again.",
       busy: "That's a lot of orders in one hour. Please try again a little later.", short: "Only {n} left of {name}. Please change your bag.", out: "{name} just sold out. Please take it out of your bag.",
     },
@@ -114,7 +119,7 @@ export const policies = {
   ] },
   privacy: { title: "Privacy", intro: "What this website keeps, in plain words.", sections: [
     { title: "In your browser", text: "Your country choice is kept in a cookie. Your bag is kept in your browser's storage, and so is a copy of your orders so that this browser can show them to you." },
-    { title: "What you send us", text: "When you place a demo order we keep your name, phone number, email, address and what you ordered in our database. If you join the email list or send a message, we keep what you typed in our database so that we can write back to you." },
+    { title: "What you send us", text: "When you place a demo order we keep your name, phone number, email, address and what you ordered in our database. Payments happen in Razorpay's own window, so we never see a card number. If you join the email list or send a message, we keep what you typed in our database so that we can write back to you." },
     { title: "What we don't do", text: "No ads, no tracking cookies, and no selling of your details." },
     { title: "Removing it", text: "Clear your orders on the account page, or clear this website's data in your browser. To have an order, a message or your email removed from our database, write to us." },
   ] },

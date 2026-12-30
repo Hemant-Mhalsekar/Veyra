@@ -66,13 +66,15 @@ export const stepAt = (placedAt: number, now: number) => STEPS.findLastIndex((s)
 
 /** What the browser sends. The total is only compared, never trusted: it catches a price that changed while someone was typing. */
 export const placeShape = z.object({
-  requestId: z.uuid(), market: z.enum(["kw", "in"]), total: z.number().int(), website: z.string().optional(),
+  requestId: z.uuid(), market: z.enum(["kw", "in"]), total: z.number().int(), replaces: z.uuid().optional(),
   form: z.record(z.string().max(20), z.string().max(200)),
   bag: z.array(z.object({ sku: z.string().max(60), quantity: z.number().int().min(1).max(MAX_PER_LINE) })).min(1).max(30)
     .refine((bag) => new Set(bag.map((l) => l.sku)).size === bag.length),
 });
 export type PlaceInput = z.infer<typeof placeShape>;
-export type PlaceResult = { ok: true; order: Order } | { ok: false; text: string; fields?: Record<string, string> };
+/** Everything the browser needs to open the payment window. */
+export type PayWith = { key: string; gatewayOrder: string; amount: number; currency: string; number: string; seconds: number };
+export type PlaceResult = { ok: true; order: Order; pay?: PayWith } | { ok: false; late?: boolean; text: string; fields?: Record<string, string> };
 
 /** "vy abc 123" and "VY-ABC123" are the same order. */
 export const tidyNumber = (typed: string) => `VY-${typed.toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^VY/, "")}`;

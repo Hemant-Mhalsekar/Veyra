@@ -151,3 +151,21 @@ export const stockHolds = pgTable("stock_holds", {
   batchId: integer("batch_id").notNull().references(() => stockBatches.id),
   quantity: integer().notNull(),
 }, (t) => [primaryKey({ columns: [t.orderId, t.batchId] }), index().on(t.batchId), check("stock_holds_positive", sql`${t.quantity} > 0`)]);
+
+/** created: waiting for the customer. refund_due: paid for something we could not send, and the refund still has to be made. */
+export const paymentStatus = pgEnum("payment_status", ["created", "failed", "paid", "refund_due", "refunding", "refunded"]);
+
+/** One Razorpay order per shop order. A customer may try several cards on it; only the one that worked is kept here. */
+export const payments = pgTable("payments", {
+  id: serial().primaryKey(),
+  orderId: integer("order_id").notNull().unique().references(() => orders.id, { onDelete: "cascade" }),
+  gatewayOrder: text("gateway_order").notNull().unique(),
+  gatewayPayment: text("gateway_payment").unique(),
+  /** What Razorpay was asked to charge. Differs from the order's currency only when it cannot take dinars. */
+  currency: text().notNull(),
+  amount: integer().notNull(),
+  status: paymentStatus().notNull().default("created"),
+  problem: text(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [check("payments_positive", sql`${t.amount} > 0`)]);
