@@ -1,7 +1,6 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { copy } from "@/content/en";
 import { isPhone } from "@/fx/phone";
@@ -11,12 +10,13 @@ import { formatMoney } from "@/lib/markets";
 import { DELIVERY, deliveryFee } from "@/lib/order";
 import { useCart, useMarket } from "../store";
 import { Icon } from "../ui";
+import { usePath } from "../use-path";
 
 const TABS = [["/", "home", copy.phone.home], ["/shop", "shop", copy.nav.shop], ["/track", "pin", copy.phone.track], ["/cart", "bag", copy.phone.bag]] as const;
 
 /** Thumb-reach navigation, and the sheet that slides up when something goes into the bag. Phones only. */
 export function BottomBar({ items }: { items: Item[] }) {
-  const path = usePathname(), bag = useCart(), market = useMarket(), count = countItems(bag), icon = useRef<HTMLSpanElement>(null);
+  const path = usePath(), bag = useCart(), market = useMarket(), count = countItems(bag), icon = useRef<HTMLSpanElement>(null);
   const [added, setAdded] = useState<string | null>(null), [up, setUp] = useState(false), press = useRef<number | null>(null), c = copy.phone;
   useEffect(() => {
     let wait: ReturnType<typeof setTimeout>;
