@@ -1,6 +1,5 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { copy } from "@/content/en";
 import { countItems } from "@/lib/cart-logic";
@@ -8,6 +7,7 @@ import { MARKET_CODES, MARKETS } from "@/lib/markets";
 import { Search, type Found } from "./search";
 import { chooseMarket, useCart, useMarket } from "./store";
 import { Icon, Logo } from "./ui";
+import { usePath } from "./use-path";
 
 const LINKS = [["/shop", copy.nav.shop], ["/story", copy.nav.story], ["/shop#bundles", copy.nav.bundles], ["/faq", copy.nav.faq]] as const;
 
@@ -27,7 +27,7 @@ export function MarketSwitch() {
 }
 
 export function Header({ items }: { items: Found[] }) {
-  const path = usePathname(), count = countItems(useCart()), [open, setOpen] = useState(false), [searching, setSearching] = useState(false), bag = useRef<HTMLAnchorElement>(null);
+  const path = usePath(), count = countItems(useCart()), [open, setOpen] = useState(false), [searching, setSearching] = useState(false), bag = useRef<HTMLAnchorElement>(null);
   useEffect(() => {
     const land = () => { const el = bag.current; if (!el) return; el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); };
     addEventListener("veyra:landed", land);
