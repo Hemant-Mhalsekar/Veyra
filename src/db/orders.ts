@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, inArray, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, ne, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { priceCart, type CartLine } from "@/lib/cart-logic";
 import { queryCatalogue } from "@/lib/catalogue-query";
 import type { Market } from "@/lib/markets";
@@ -144,6 +144,14 @@ export async function payOrder(db: Db, number: string, paidWith: string): Promis
     await tx.update(orders).set({ status: "paid", paidWith, paidAt: sql`now()` }).where(eq(orders.id, order.id));
     return "paid";
   });
+}
+
+/** Everything bought with one email, newest first. Only for someone who proved that the email is theirs. */
+export async function listOrders(db: Db, email: string): Promise<Order[]> {
+  const rows = await db.select().from(orders).where(and(sql`lower(${orders.email}) = ${email.toLowerCase()}`, notInArray(orders.status, ["awaiting_payment", "cancelled"]))).orderBy(desc(orders.createdAt), desc(orders.id)).limit(30);
+  if (!rows.length) return [];
+  const lines = await db.select().from(orderItems).where(inArray(orderItems.orderId, rows.map((r) => r.id))).orderBy(asc(orderItems.id));
+  return rows.map((r) => toOrder(r, lines.filter((l) => l.orderId === r.id)));
 }
 
 /** For someone on another device: the order number and the email it was placed with must both match. */

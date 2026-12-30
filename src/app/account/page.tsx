@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
+import { Account } from "@/components/account";
 import { Edge } from "@/components/edge";
 import { FloatingSlices } from "@/components/floating-slices";
-import { Account } from "@/components/orders";
 import { Reveal } from "@/components/reveal";
 import { Letters } from "@/components/ui";
 import { copy } from "@/content/en";

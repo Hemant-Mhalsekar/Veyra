@@ -36,12 +36,16 @@ const text = (message: string) => z.string().trim().min(1, message).max(120);
 const phone = (market: Market) => z.string().transform((v) => v.replace(/\D/g, "").replace(market === "kw" ? /^(00)?965(?=\d{8}$)/ : /^(00)?(91|0)(?=\d{10}$)/, ""))
   .refine((v) => (market === "kw" ? /^[24569]\d{7}$/ : /^[6-9]\d{9}$/).test(v), market === "kw" ? "Enter an 8-digit Kuwait number" : "Enter a 10-digit Indian mobile number");
 
-export function checkoutSchema(market: Market) {
-  const contact = { name: text("Enter your name"), phone: phone(market), email: z.string().trim().pipe(z.email("Enter a valid email address")) };
-  return market === "kw"
-    ? z.object({ ...contact, area: text("Enter your area"), block: text("Enter your block"), street: text("Enter your street"), building: text("Enter your house or building"), floor: z.string().trim().max(120).optional() })
-    : z.object({ ...contact, line: text("Enter your address"), city: text("Enter your city"), state: text("Enter your state"), pin: z.string().trim().regex(/^[1-9]\d{5}$/, "Enter a 6-digit PIN code") });
-}
+const person = (market: Market) => ({ name: text("Enter your name"), phone: phone(market) });
+const mail = { email: z.string().trim().pipe(z.email("Enter a valid email address")) };
+const kuwait = { area: text("Enter your area"), block: text("Enter your block"), street: text("Enter your street"), building: text("Enter your house or building"), floor: z.string().trim().max(120).optional() };
+const india = { line: text("Enter your address"), city: text("Enter your city"), state: text("Enter your state"), pin: z.string().trim().regex(/^[1-9]\d{5}$/, "Enter a 6-digit PIN code") };
+export const checkoutSchema = (market: Market) => (market === "kw" ? z.object({ ...person(market), ...mail, ...kuwait }) : z.object({ ...person(market), ...mail, ...india }));
+/** The same details without the email, for the profile page. */
+export const profileSchema = (market: Market) => (market === "kw" ? z.object({ ...person(market), ...kuwait }) : z.object({ ...person(market), ...india }));
+/** What the browser knows about the signed-in customer. `saved` has one address and phone number per country. */
+export type Me = { email: string; name: string; saved: Partial<Record<Market, Record<string, string>>>; orders: Order[] };
+export type Saving = { ok: boolean; text: string; fields?: Record<string, string> };
 
 export type OrderLine = { sku: string; slug: string; name: string; label: string; image: string; model: string | null; quantity: number; total: number };
 export type Order = { number: string; market: Market; placedAt: number; name: string; phone: string; address: string; lines: OrderLine[]; subtotal: number; delivery: number; total: number };
@@ -66,7 +70,7 @@ export const stepAt = (placedAt: number, now: number) => STEPS.findLastIndex((s)
 
 /** What the browser sends. The total is only compared, never trusted: it catches a price that changed while someone was typing. */
 export const placeShape = z.object({
-  requestId: z.uuid(), market: z.enum(["kw", "in"]), total: z.number().int(), replaces: z.uuid().optional(),
+  requestId: z.uuid(), market: z.enum(["kw", "in"]), total: z.number().int(), replaces: z.uuid().optional(), save: z.boolean().optional(),
   form: z.record(z.string().max(20), z.string().max(200)),
   bag: z.array(z.object({ sku: z.string().max(60), quantity: z.number().int().min(1).max(MAX_PER_LINE) })).min(1).max(30)
     .refine((bag) => new Set(bag.map((l) => l.sku)).size === bag.length),
