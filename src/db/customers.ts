@@ -7,7 +7,7 @@ import { listOrders } from "./orders";
 import { addresses, customers, loginCodes, sessions, signInTries } from "./schema";
 import type { Db } from "./types";
 
-export const CODE_MINUTES = 10, SESSION_DAYS = 30, MAX_TRIES = 5;
+export const CODE_MINUTES = 10, SESSION_DAYS = 30, ADMIN_HOURS = 12, MAX_TRIES = 5;
 /** Codes sent per email in 15 minutes and per day, per connection per hour, and for the whole shop per day (Brevo's free plan allows 300). Then wrong passwords per email and per connection. */
 export const LIMITS = { email15: 3, emailDay: 8, fromHour: 12, shopDay: 250, wrong15: 8, wrongFromHour: 40 };
 
@@ -16,7 +16,7 @@ const token = () => randomBytes(32).toString("base64url");
 const fingerprint = (from: string) => hash(from).slice(0, 24);
 export const tidyEmail = (email: string) => email.trim().toLowerCase();
 
-type Waiting = { purpose: "signup"; name: string; passwordHash: string } | { purpose: "reset" };
+type Waiting = { purpose: "signup"; name: string; passwordHash: string } | { purpose: "reset" } | { purpose: "admin" };
 export type Made = { code: string; attempt: string; /** False when no code should go out for this email. */ send: boolean };
 
 /**
@@ -44,9 +44,9 @@ export async function makeCode(db: Db, typed: string, from: string, waiting: Wai
   return { code, attempt, send };
 }
 
-async function openSession(tx: Db, id: number, days: number) {
+async function openSession(tx: Db, id: number, days: number, admin = false) {
   const session = token();
-  await tx.insert(sessions).values({ tokenHash: hash(session), customerId: id, expiresAt: sql`now() + make_interval(days => ${days})` });
+  await tx.insert(sessions).values({ tokenHash: hash(session), customerId: id, admin, expiresAt: sql`now() + make_interval(hours => ${days * 24})` });
   // Ten devices are plenty. The oldest sign-ins make room.
   const keep = tx.select({ t: sessions.tokenHash }).from(sessions).where(eq(sessions.customerId, id)).orderBy(desc(sessions.expiresAt)).limit(10);
   await tx.delete(sessions).where(and(eq(sessions.customerId, id), notInArray(sessions.tokenHash, keep)));
@@ -75,6 +75,17 @@ export async function finishCode(db: Db, attempt: string, code: string, purpose:
   });
 }
 
+/** Second half of opening the dashboard: the password was right, and now the emailed code is too. */
+export async function finishAdmin(db: Db, attempt: string, code: string): Promise<{ session: string } | "wrong" | "expired"> {
+  const [row] = await db.update(loginCodes).set({ tries: sql`${loginCodes.tries} + 1` })
+    .where(and(eq(loginCodes.tryHash, hash(attempt)), eq(loginCodes.purpose, "admin"), eq(loginCodes.used, false), lt(loginCodes.tries, MAX_TRIES), gt(loginCodes.expiresAt, sql`now()`))).returning();
+  if (!row) return "expired";
+  if (row.codeHash !== hash(`${attempt}.${code}`)) return row.tries >= MAX_TRIES ? "expired" : "wrong";
+  const [mine] = await db.update(loginCodes).set({ used: true }).where(and(eq(loginCodes.tryHash, row.tryHash), eq(loginCodes.used, false))).returning({ email: loginCodes.email });
+  const [who] = mine ? await db.select({ id: customers.id }).from(customers).where(eq(customers.email, mine.email)) : [];
+  return who ? { session: await openSession(db, who.id, ADMIN_HOURS / 24, true) } : "expired";
+}
+
 /** Compared when the email is unknown, so that takes just as long as a wrong password. */
 let decoy: Promise<string> | null = null;
 
@@ -94,12 +105,17 @@ async function guess(db: Db, email: string, from: string, check: () => Promise<b
   return "right";
 }
 
-export async function signIn(db: Db, typed: string, password: string, from: string, keep: boolean): Promise<{ session: string } | "wrong" | "slow"> {
+/** Checks an email and password without signing in. */
+export async function checkSignIn(db: Db, typed: string, password: string, from: string): Promise<{ id: number } | "wrong" | "slow"> {
   const email = tidyEmail(typed);
   const [who] = await db.select({ id: customers.id, passwordHash: customers.passwordHash }).from(customers).where(eq(customers.email, email));
   const answer = await guess(db, email, from, async () => (await checkPassword(password, who?.passwordHash ?? await (decoy ??= hashPassword(token())))) && Boolean(who?.passwordHash));
   if (answer !== "right") return answer;
-  return { session: await openSession(db, who.id, keep ? SESSION_DAYS : 1) };
+  return { id: who.id };
+}
+export async function signIn(db: Db, typed: string, password: string, from: string, keep: boolean): Promise<{ session: string } | "wrong" | "slow"> {
+  const who = await checkSignIn(db, typed, password, from);
+  return typeof who === "string" ? who : { session: await openSession(db, who.id, keep ? SESSION_DAYS : 1) };
 }
 
 /** Someone holding an unlocked phone is signed in too, so changing the password or deleting the account asks for the password again. */
@@ -116,9 +132,9 @@ export async function changePassword(db: Db, id: number, session: string, passwo
   });
 }
 
-export async function whoIs(db: Db, session: string) {
+export async function whoIs(db: Db, session: string, admin = false) {
   const [row] = await db.select({ id: customers.id, email: customers.email, name: customers.name }).from(sessions)
-    .innerJoin(customers, eq(sessions.customerId, customers.id)).where(and(eq(sessions.tokenHash, hash(session)), gt(sessions.expiresAt, sql`now()`)));
+    .innerJoin(customers, eq(sessions.customerId, customers.id)).where(and(eq(sessions.tokenHash, hash(session)), eq(sessions.admin, admin), gt(sessions.expiresAt, sql`now()`)));
   return row ?? null;
 }
 export type Customer = NonNullable<Awaited<ReturnType<typeof whoIs>>>;

@@ -60,6 +60,7 @@
   .field-light:focus { border-color: var(--color-forest); box-shadow: 0 0 0 4px rgb(212 194 106 / 0.45); outline: none; }
   .field-light[aria-invalid="true"] { border-color: #b53a22; background: #fff1ec; }
   .field-light::placeholder { color: #6f7f76; }
+  .admin .field-light { font-weight: 400; font-size: 1rem; min-height: 2.75rem; }
 
   /* Headlines arrive letter by letter with a small bounce. */
   .letters > span { display: inline-block; white-space: nowrap; }

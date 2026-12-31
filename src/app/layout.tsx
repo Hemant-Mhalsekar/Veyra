@@ -1,13 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Suspense } from "react";
-import { Footer } from "@/components/footer";
-import { BottomBar } from "@/components/phone/bottom-bar";
-import { Header } from "@/components/header";
 import { KeepSettings } from "@/components/keep-settings";
-import { SmoothScroll } from "@/components/smooth-scroll";
 import { PathWatcher } from "@/components/use-path";
-import { getCatalogue } from "@/lib/catalogue";
 import { DEFAULT_MARKET, MARKET_COOKIE, MARKET_CODES } from "@/lib/markets";
 import "./globals.css";
 
@@ -27,8 +22,7 @@ export const viewport: Viewport = { themeColor: "#0e2f22", viewportFit: "cover" 
 // Runs before anything is painted, so the right currency and the right motion setting are there from the first frame.
 const early = `(function(d){var m=(document.cookie.match(/(?:^|; )${MARKET_COOKIE}=(${MARKET_CODES.join("|")})(?:;|$)/)||[])[1];if(m)d.dataset.market=m;if(!matchMedia("(prefers-reduced-motion: reduce)").matches)d.classList.replace("flat","motion")})(document.documentElement)`;
 
-export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const catalogue = await getCatalogue(), items = catalogue.map(({ slug, name, tagline, label, image, model, price, kind }) => ({ slug, name, tagline, label, image, model, price, kind }));
+export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" data-market={DEFAULT_MARKET} className={`flat ${alata.variable} ${instrument.variable} antialiased`} suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: early }} /></head>
@@ -36,11 +30,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <a href="#main" className="btn fixed left-4 top-2 z-100 -translate-y-24 focus:translate-y-0">Skip to content</a>
         <Suspense fallback={null}><PathWatcher /></Suspense>
         <KeepSettings />
-        <SmoothScroll />
-        <Header items={items} />
-        <main id="main" className="flex-1">{children}</main>
-        <Footer />
-        <BottomBar items={catalogue} />
+        {children}
       </body>
     </html>
   );

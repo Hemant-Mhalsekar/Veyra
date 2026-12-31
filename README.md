@@ -1,7 +1,11 @@
 # Veyra
 
 An online shop for freeze-dried fruit, built for two countries (Kuwait and India) with a scroll-driven 3D home page.
-This is a portfolio project: prices and stock are samples.
+This is a portfolio project: prices and stock are samples, and payments run in test mode.
+
+Live: https://store-veyra.vercel.app
+
+![Home page](docs/screens/home.webp)
 
 ## Run it
 
@@ -30,13 +34,17 @@ Put `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` in `.
 
 Put `BREVO_API_KEY` and `BREVO_SENDER` (an address verified in Brevo) in `.env.local` and in Vercel. Without them, `npm run dev` prints the code in the terminal. Vercel has no fixed address, so turn off "Blocking unauthorized IP addresses" for API keys in Brevo.
 
+## Dashboard
+
+Sign up in the shop, put that email in `ADMIN_EMAIL` (in `.env.local` and in Vercel), then open `/admin`. It asks for the password and an emailed code.
+
 ## Commands
 
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Start the shop on your computer |
 | `npm run build` | Build it the way Vercel does |
-| `npm test` | Money, stock, bundle and bag tests |
+| `npm test` | Money, stock, orders, payments, accounts and dashboard tests |
 | `TEST_DATABASE_URL=... npm test` | Also race real connections for the last pouch. Use an EMPTY throwaway database: it is wiped |
 | `npm run lint` / `npm run typecheck` | Code checks |
 | `npm run db:generate` | Write a new migration after changing `src/db/schema.ts` |
@@ -49,6 +57,8 @@ Put `BREVO_API_KEY` and `BREVO_SENDER` (an address verified in Brevo) in `.env.l
 - **Orders** (`src/db/orders.ts`). The server checks the form, price and stock again, then holds the pouches for 15 minutes, soonest-expiring batch first. An unpaid hold simply runs out, so nothing has to clean it up. Batches are locked while an order is made, so the last pouch is never sold twice, and pressing the button twice makes one order.
 - **Payments** (`src/db/payments.ts`). The browser and Razorpay's webhook both report a payment, in any order, and both end in the same function. It reads the payment back from Razorpay, checks the amount, and can safely run many times. A payment that arrives after the pouches are gone is refunded. If the account cannot take dinars, Kuwait orders are charged in rupees at a fixed sample rate.
 - **Accounts** (`src/db/customers.ts`). Sign up with name, email and password; the account is made only after a 6-digit code proves the email, because past guest orders are found through it. Passwords are stored with scrypt, codes and sign-in tokens as fingerprints. Guessing is limited, and nothing on the page says whether an email has an account. A forgotten password is reset with a code and signs out every other device; changing it, or deleting the account, needs the current one. Pages stay static and ask `/api/me` who is signed in.
+- **Dashboard** (`src/db/admin.ts`, `src/app/admin`). One owner, set by an environment variable, with a password, an emailed code and its own 12-hour session. Every page and action gets the database through one function that checks this, so none can forget. Changes are written to a log in the same transaction. Cancelling marks the refund as owed before Razorpay is asked, so a failed refund stays visible until it works.
+- **Tracking.** The customer sees the order's real history (`order_events`). The page asks again every 15 seconds and never receives personal details.
 - **Three.js and GSAP.** The home story is a function of one scroll number (`src/three/story-scene.ts`), so it plays backwards exactly. Phones get lighter materials. Visitors who prefer less motion, or whose browser has no 3D, get the same story as still pictures.
 
 - **Phones have their own home page** (`src/components/phone`): swipe a pouch to change flavour, tear it open, rub a kiwi until it is freeze-dried, tilt a tray of pieces, flick cards. Every gesture also has a button, and normal scrolling always works.
@@ -66,6 +76,10 @@ src/three        3D scenes and materials
 public/models    3D models
 ```
 
-## Not built yet
+Read the story of how it was built in [docs/case-study.md](docs/case-study.md).
 
-The admin dashboard. The courier on the tracking page is simulated.
+## Known limits
+
+- The courier is a person pressing buttons in the dashboard. No parcel company is connected.
+- New products need a photo and a 3D model, so they are added in code (`src/db/seed.ts`). Prices, words, stock and visibility are changed in the dashboard.
+- Delivery fees are set in `src/lib/order.ts`.

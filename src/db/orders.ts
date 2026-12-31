@@ -1,9 +1,9 @@
-import { and, asc, desc, eq, gt, inArray, ne, notInArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNotNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { priceCart, type CartLine } from "@/lib/cart-logic";
 import { queryCatalogue } from "@/lib/catalogue-query";
 import type { Market } from "@/lib/markets";
-import { ADDRESS, makeOrder, orderNumber, type Order } from "@/lib/order";
-import { bundleItems, orderItems, orders, stockBatches, stockHolds, stockMovements, variants, warehouses } from "./schema";
+import { ADDRESS, makeOrder, orderNumber, type Order, type Progress } from "@/lib/order";
+import { bundleItems, orderEvents, orderItems, orders, stockBatches, stockHolds, stockMovements, variants, warehouses } from "./schema";
 import type { Db } from "./types";
 
 export const HOLD_MINUTES = 15;
@@ -60,7 +60,16 @@ async function pick(tx: Db, need: Need, market: Market, orderId: number) {
   return { picks: short ? null : picks, left };
 }
 
-const toOrder = (o: typeof orders.$inferSelect, lines: (typeof orderItems.$inferSelect)[]): Order => ({
+type Row = typeof orders.$inferSelect;
+const progress = (o: Pick<Row, "id" | "status" | "courier" | "trackingCode">, events: (typeof orderEvents.$inferSelect)[]): Progress => ({
+  status: o.status, courier: o.courier, trackingCode: o.trackingCode, steps: events.filter((e) => e.orderId === o.id).map((e) => ({ status: e.status, at: e.createdAt.getTime() })),
+});
+const eventsOf = (db: Db, ids: number[]) => db.select().from(orderEvents).where(inArray(orderEvents.orderId, ids)).orderBy(asc(orderEvents.id));
+/** Orders that were really bought. A paid order that was cancelled later still counts, an abandoned one never does. */
+const bought = isNotNull(orders.paidAt);
+
+const toOrder = (o: Row, lines: (typeof orderItems.$inferSelect)[], events: (typeof orderEvents.$inferSelect)[]): Order => ({
+  ...progress(o, events),
   number: o.number, market: o.market, placedAt: o.createdAt.getTime(), name: o.name, phone: o.phone, address: o.address,
   subtotal: o.subtotal, delivery: o.delivery, total: o.total,
   lines: lines.map((l) => ({ sku: l.sku, slug: l.slug, name: l.name, label: l.label, image: l.image, model: l.model, quantity: l.quantity, total: l.total })),
@@ -68,7 +77,7 @@ const toOrder = (o: typeof orders.$inferSelect, lines: (typeof orderItems.$infer
 async function load(db: Db, where: SQL | undefined) {
   const [row] = await db.select().from(orders).where(where);
   if (!row) return null;
-  return { row, order: toOrder(row, await db.select().from(orderItems).where(eq(orderItems.orderId, row.id)).orderBy(asc(orderItems.id))) };
+  return { row, order: toOrder(row, await db.select().from(orderItems).where(eq(orderItems.orderId, row.id)).orderBy(asc(orderItems.id)), await eventsOf(db, [row.id])) };
 }
 
 /** Saves an unpaid order and holds its pouches for 15 minutes. Prices and stock are read fresh from the database. */
@@ -142,20 +151,30 @@ export async function payOrder(db: Db, number: string, paidWith: string): Promis
     await tx.insert(stockMovements).values(picks.map((p) => ({ batchId: p.batchId, change: -p.quantity, reason: "sold" as const, note: number })));
     await tx.delete(stockHolds).where(eq(stockHolds.orderId, order.id));
     await tx.update(orders).set({ status: "paid", paidWith, paidAt: sql`now()` }).where(eq(orders.id, order.id));
+    await tx.insert(orderEvents).values({ orderId: order.id, status: "paid" });
     return "paid";
   });
 }
 
 /** Everything bought with one email, newest first. Only for someone who proved that the email is theirs. */
 export async function listOrders(db: Db, email: string): Promise<Order[]> {
-  const rows = await db.select().from(orders).where(and(sql`lower(${orders.email}) = ${email.toLowerCase()}`, notInArray(orders.status, ["awaiting_payment", "cancelled"]))).orderBy(desc(orders.createdAt), desc(orders.id)).limit(30);
+  const rows = await db.select().from(orders).where(and(sql`lower(${orders.email}) = ${email.toLowerCase()}`, bought)).orderBy(desc(orders.createdAt), desc(orders.id)).limit(30);
   if (!rows.length) return [];
   const lines = await db.select().from(orderItems).where(inArray(orderItems.orderId, rows.map((r) => r.id))).orderBy(asc(orderItems.id));
-  return rows.map((r) => toOrder(r, lines.filter((l) => l.orderId === r.id)));
+  const events = await eventsOf(db, rows.map((r) => r.id));
+  return rows.map((r) => toOrder(r, lines.filter((l) => l.orderId === r.id), events));
 }
 
 /** For someone on another device: the order number and the email it was placed with must both match. */
 export async function findOrder(db: Db, number: string, email: string) {
   const found = await load(db, and(eq(orders.number, number), sql`lower(${orders.email}) = ${email.trim().toLowerCase()}`));
-  return found && !["awaiting_payment", "cancelled"].includes(found.row.status) ? found.order : null;
+  return found?.row.paidAt ? found.order : null;
+}
+
+/** Only the steps, for a page that already knows its order. Nothing here says who bought what. */
+export async function readProgress(db: Db, numbers: string[]): Promise<Record<string, Progress>> {
+  const rows = numbers.length ? await db.select({ id: orders.id, number: orders.number, status: orders.status, courier: orders.courier, trackingCode: orders.trackingCode }).from(orders).where(and(inArray(orders.number, numbers), bought)) : [];
+  if (!rows.length) return {};
+  const events = await eventsOf(db, rows.map((r) => r.id));
+  return Object.fromEntries(rows.map((r) => [r.number, progress(r, events)]));
 }

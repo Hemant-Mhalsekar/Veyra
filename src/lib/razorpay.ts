@@ -7,7 +7,7 @@ const env = (name: string) => process.env[name]?.trim() || undefined;
 export const paymentsOn = () => Boolean(env("RAZORPAY_KEY_ID")?.startsWith("rzp_test_") && env("RAZORPAY_KEY_SECRET"));
 export const keyId = () => env("RAZORPAY_KEY_ID") ?? "";
 
-export type Payment = { id: string; order_id: string | null; amount: number; currency: string; status: string; error_description?: string | null };
+export type Payment = { id: string; order_id: string | null; amount: number; amount_refunded?: number; currency: string; status: string; error_description?: string | null };
 export type Charge = { currency: string; amount: number };
 export class RazorpayError extends Error { constructor(readonly status: number, message: string) { super(message); } }
 
