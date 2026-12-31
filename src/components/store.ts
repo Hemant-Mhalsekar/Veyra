@@ -62,9 +62,6 @@ let followed: string | null = null;
 export const follow = (number: string) => { followed = number; tell(); };
 export const useFollowed = () => useSyncExternalStore(subscribe, () => followed, () => null);
 
-/** The current time, refreshed every few seconds. 0 while the page is still on the server. */
-const TICK = 4000;
-export const useNow = () => useSyncExternalStore((run) => { const id = setInterval(run, TICK); return () => clearInterval(id); }, () => Math.floor(Date.now() / TICK) * TICK, () => 0);
 
 export const useCart = () => useSyncExternalStore(subscribe, read, () => EMPTY);
 export const cart = {

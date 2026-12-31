@@ -1,15 +1,16 @@
 "use server";
 import { updateTag } from "next/cache";
+import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, hasDatabase } from "@/db";
 import { saveDetails } from "@/db/customers";
-import { createOrder, findOrder, payOrder, type Problem } from "@/db/orders";
+import { createOrder, findOrder, payOrder, readProgress, type Problem } from "@/db/orders";
 import { gatewayOrderOf, settle, startPayment } from "@/db/payments";
 import { messages, subscribers } from "@/db/schema";
 import { copy } from "@/content/en";
 import { CATALOGUE_TAG } from "@/lib/catalogue";
 import { MARKET_CODES } from "@/lib/markets";
-import { checkoutSchema, placeShape, tidyNumber, type Order, type PlaceInput, type PlaceResult } from "@/lib/order";
+import { checkoutSchema, placeShape, tidyNumber, type Order, type PlaceInput, type PlaceResult, type Progress } from "@/lib/order";
 import { checkPayment, keyId, paymentsOn } from "@/lib/razorpay";
 import { currentCustomer } from "@/lib/session";
 
@@ -25,12 +26,19 @@ const isBot = (form: FormData) => Boolean(form.get("leave_empty"));
 /** Without a real database, messages would vanish on the next restart, so say so instead of pretending. */
 const closed = () => process.env.NODE_ENV === "production" && !hasDatabase();
 
+/** Far more than a small shop gets in an hour. Beyond that it is a robot, and the real messages would drown. */
+const flooded = async (table: typeof messages | typeof subscribers, most: number, address?: string) => {
+  const [n] = await (await getDb()).select({ all: sql<number>`count(*)::int` }).from(table).where(sql`${table.createdAt} > now() - interval '1 hour' ${address ? sql`and ${eq(table.email, address)}` : sql``}`);
+  return n.all >= most;
+};
+
 export async function joinList(_: FormState, form: FormData): Promise<FormState> {
   if (isBot(form)) return { ok: true, text: copy.signup.done };
   const data = signup.safeParse(Object.fromEntries(form));
   if (!data.success) return { ok: false, text: copy.form.email, fields: ["email"] };
   if (closed()) return { ok: false, text: copy.form.closed };
   try {
+    if (await flooded(subscribers, 60)) return { ok: false, text: copy.form.slow };
     await (await getDb()).insert(subscribers).values(data.data).onConflictDoNothing();
     return { ok: true, text: copy.signup.done }; // same answer for new and known addresses, so nobody can test who is on the list
   } catch (error) {
@@ -45,6 +53,7 @@ export async function sendMessage(_: FormState, form: FormData): Promise<FormSta
   if (!data.success) return { ok: false, text: copy.form.invalid, fields: data.error.issues.map((i) => String(i.path[0])) };
   if (closed()) return { ok: false, text: copy.form.closed };
   try {
+    if (await flooded(messages, 40) || await flooded(messages, 4, data.data.email)) return { ok: false, text: copy.form.slow };
     await (await getDb()).insert(messages).values(data.data);
     return { ok: true, text: copy.contact.done };
   } catch (error) {
@@ -106,6 +115,13 @@ export async function confirmPayment(input: z.infer<typeof receipt>): Promise<"p
     console.error("Payment check failed", error); // the webhook will finish it
     return "waiting";
   }
+}
+
+/** Asked again every few seconds while someone watches the tracking page. */
+export async function orderProgress(numbers: string[]): Promise<Record<string, Progress>> {
+  const data = z.array(z.string().regex(/^VY-[A-Z0-9]{6}$/)).max(10).safeParse(numbers);
+  if (!data.success) return {};
+  try { return await readProgress(await getDb(), data.data); } catch (error) { console.error("Could not read progress", error); return {}; }
 }
 
 const lookup = z.object({ number: z.string().max(20), email });

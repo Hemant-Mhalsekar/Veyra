@@ -4,7 +4,7 @@ import type { CartLine } from "./cart-logic";
 import { MAX_PER_LINE, priceCart } from "./cart-logic";
 import type { Market } from "./markets";
 
-/** SAMPLE delivery prices in fils and paise. The dashboard will own these numbers. */
+/** SAMPLE delivery prices in fils and paise. */
 export const DELIVERY: Record<Market, { fee: number; freeFrom: number }> = {
   kw: { fee: 1000, freeFrom: 10000 },
   in: { fee: 8000, freeFrom: 150000 },
@@ -48,13 +48,17 @@ export type Me = { email: string; name: string; saved: Partial<Record<Market, Re
 export type Saving = { ok: boolean; text: string; fields?: Record<string, string> };
 
 export type OrderLine = { sku: string; slug: string; name: string; label: string; image: string; model: string | null; quantity: number; total: number };
-export type Order = { number: string; market: Market; placedAt: number; name: string; phone: string; address: string; lines: OrderLine[]; subtotal: number; delivery: number; total: number };
+export const ORDER_STATUS = ["awaiting_payment", "paid", "packed", "on_the_way", "delivered", "cancelled"] as const;
+export type OrderStatus = (typeof ORDER_STATUS)[number];
+/** Where an order is, and when it got to each step. Moved forward by hand in the dashboard. */
+export type Progress = { status: OrderStatus; steps: { status: OrderStatus; at: number }[]; courier: string | null; trackingCode: string | null };
+export type Order = Progress & { number: string; market: Market; placedAt: number; name: string; phone: string; address: string; lines: OrderLine[]; subtotal: number; delivery: number; total: number };
 
 /** Turns a checked form and a bag into an order. Prices come from the catalogue, never from the page. */
 export function makeOrder(form: Record<string, string | undefined>, bag: CartLine[], items: Item[], market: Market, number: string, placedAt: number): Order {
   const { rows, subtotal } = priceCart(bag, items, market), delivery = deliveryFee(subtotal, market);
   return {
-    number, market, placedAt, name: form.name ?? "", phone: form.phone ?? "", subtotal, delivery, total: subtotal + delivery,
+    status: "awaiting_payment", steps: [], courier: null, trackingCode: null, number, market, placedAt, name: form.name ?? "", phone: form.phone ?? "", subtotal, delivery, total: subtotal + delivery,
     address: ADDRESS[market].map((f) => (form[f.name] ? (["block", "street"].includes(f.name) && market === "kw" ? `${f.label} ${form[f.name]}` : form[f.name]) : "")).filter(Boolean).join(", "),
     lines: rows.map(({ item, quantity, total }) => ({ sku: item.sku, slug: item.slug, name: item.name, label: item.label, image: item.image, model: item.model, quantity, total })),
   };
@@ -64,9 +68,10 @@ export function orderNumber() {
   return `VY-${[...crypto.getRandomValues(new Uint8Array(6))].map((n) => letters[n % letters.length]).join("")}`;
 }
 
-/** Simulated courier: minutes after the order until each step. Real steps will come from the dashboard. */
-export const STEPS = [{ name: "Order placed", after: 0 }, { name: "Packed", after: 1 }, { name: "On the way", after: 3 }, { name: "Delivered", after: 8 }] as const;
-export const stepAt = (placedAt: number, now: number) => STEPS.findLastIndex((s) => now - placedAt >= s.after * 60_000);
+export const STEPS = [{ name: "Order placed", status: "paid" }, { name: "Packed", status: "packed" }, { name: "On the way", status: "on_the_way" }, { name: "Delivered", status: "delivered" }] as const;
+/** 0 to 3. An order that is still being paid counts as the first step. */
+export const stepOf = (o: { status: OrderStatus }) => Math.max(0, STEPS.findIndex((s) => s.status === o.status));
+export const statusName = (status: OrderStatus) => STEPS.find((s) => s.status === status)?.name ?? (status === "cancelled" ? "Cancelled" : "Not paid yet");
 
 /** What the browser sends. The total is only compared, never trusted: it catches a price that changed while someone was typing. */
 export const placeShape = z.object({
@@ -87,6 +92,8 @@ const orderShape = z.object({
   number: z.string(), market: z.enum(["kw", "in"]), placedAt: z.number(), name: z.string(), phone: z.string(), address: z.string(),
   lines: z.array(z.object({ sku: z.string(), slug: z.string(), name: z.string(), label: z.string(), image: z.string(), model: z.string().nullable(), quantity: z.number().int(), total: z.number().int() })),
   subtotal: z.number().int(), delivery: z.number().int(), total: z.number().int(),
+  // Missing in orders saved by an older version of the shop. The page asks the server for the real ones anyway.
+  status: z.enum(ORDER_STATUS).catch("paid"), steps: z.array(z.object({ status: z.enum(ORDER_STATUS), at: z.number() })).catch([]), courier: z.string().nullable().catch(null), trackingCode: z.string().nullable().catch(null),
 });
 export function parseOrders(raw: string | null): Order[] {
   try { return z.array(orderShape).parse(JSON.parse(raw ?? "[]")); } catch { return []; }

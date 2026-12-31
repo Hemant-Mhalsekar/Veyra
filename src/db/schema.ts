@@ -99,6 +99,8 @@ export const messages = pgTable("messages", {
   email: text().notNull(),
   body: text().notNull(),
   market: marketEnum().notNull(),
+  /** When it was dealt with in the dashboard. */
+  doneAt: timestamp("done_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -123,6 +125,9 @@ export const orders = pgTable("orders", {
   /** How it was paid: "demo" until Razorpay is connected. */
   paidWith: text("paid_with"),
   paidAt: timestamp("paid_at", { withTimezone: true }),
+  /** Filled in when the parcel leaves, if there is one. */
+  courier: text(),
+  trackingCode: text("tracking_code"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [
   index("orders_email").on(sql`lower(${t.email})`),
@@ -130,6 +135,14 @@ export const orders = pgTable("orders", {
   index().on(t.status, t.createdAt),
   check("orders_total_adds_up", sql`${t.total} = ${t.subtotal} + ${t.delivery} and ${t.subtotal} > 0 and ${t.delivery} >= 0`),
 ]);
+
+/** What happened to an order and when. The tracking page shows exactly this. */
+export const orderEvents = pgTable("order_events", {
+  id: serial().primaryKey(),
+  orderId: integer("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
+  status: orderStatus().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index().on(t.orderId)]);
 
 export const orderItems = pgTable("order_items", {
   id: serial().primaryKey(),
@@ -193,12 +206,14 @@ export const addresses = pgTable("addresses", {
 /** Only a fingerprint of each sign-in token is kept, so nobody can sign in with what is in this table. */
 export const sessions = pgTable("sessions", {
   tokenHash: text("token_hash").primaryKey(),
+  /** True only for the dashboard. The two kinds never open each other's doors. */
+  admin: boolean().notNull().default(false),
   customerId: integer("customer_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 }, (t) => [index().on(t.customerId)]);
 
 /** What an emailed code is for. "nothing" codes are never sent: they only count towards the limits. */
-export const codePurpose = pgEnum("code_purpose", ["signup", "reset", "nothing"]);
+export const codePurpose = pgEnum("code_purpose", ["signup", "reset", "nothing", "admin"]);
 
 /** Emailed codes. Kept for a day (used or not) to count how many were sent, then removed. */
 export const loginCodes = pgTable("login_codes", {
@@ -224,3 +239,10 @@ export const signInTries = pgTable("sign_in_tries", {
   from: text().notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index().on(t.email, t.createdAt), index().on(t.from, t.createdAt)]);
+
+/** What was changed in the dashboard. Rows are only ever added. */
+export const adminLog = pgTable("admin_log", {
+  id: serial().primaryKey(),
+  what: text().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index().on(t.createdAt)]);

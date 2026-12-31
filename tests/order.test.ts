@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createLocalDb } from "@/db/local";
 import { queryCatalogue } from "@/lib/catalogue-query";
-import { checkoutSchema, deliveryFee, makeOrder, orderNumber, parseOrders, stepAt } from "@/lib/order";
+import { checkoutSchema, deliveryFee, makeOrder, orderNumber, parseOrders, stepOf } from "@/lib/order";
 
 const kw = { name: "Noura", phone: "+965 5123 4567", email: "n@example.com", area: "Salmiya", block: "4", street: "12", building: "7", floor: "" };
 const india = { name: "Aarav", phone: "091234 56789", email: "a@example.com", line: "12 MG Road", city: "Pune", state: "Maharashtra", pin: "411001" };
@@ -31,5 +31,5 @@ describe("demo order", () => {
     expect(parseOrders(JSON.stringify([order]))).toEqual([order]);
     expect(parseOrders('[{"number":1}]')).toEqual([]);
   });
-  it("moves through the courier steps", () => expect([0, 60_000, 200_000, 480_000].map((t) => stepAt(0, t))).toEqual([0, 1, 2, 3]));
+  it("moves through the steps", () => expect((["awaiting_payment", "paid", "packed", "on_the_way", "delivered"] as const).map((status) => stepOf({ status }))).toEqual([0, 0, 1, 2, 3]));
 });

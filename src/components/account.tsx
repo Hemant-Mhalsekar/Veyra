@@ -7,11 +7,11 @@ import { copy } from "@/content/en";
 import { MAX_PER_LINE } from "@/lib/cart-logic";
 import type { Item } from "@/lib/catalogue-query";
 import { formatMoney, MARKET_CODES, MARKETS, type Market } from "@/lib/markets";
-import { ADDRESS, CONTACT, DIAL, STEPS, stepAt, type Me, type Order } from "@/lib/order";
+import { ADDRESS, CONTACT, DIAL, statusName, type Me, type Order } from "@/lib/order";
 import { FieldInput } from "./field-input";
-import { day } from "./orders";
+import { day, useFresh } from "./orders";
 import { PasswordInput, SignIn } from "./sign-in";
-import { cart, follow, loadMe, orderBook, useAllOrders, useCart, useMarket, useMe, useNow } from "./store";
+import { cart, follow, loadMe, orderBook, useAllOrders, useCart, useMarket, useMe } from "./store";
 
 const c = copy.account, panel = "card bg-forest! p-7 text-cream sm:p-9", failed = { ok: false, text: copy.form.failed };
 const link = "min-h-11 font-semibold underline underline-offset-4";
@@ -85,7 +85,7 @@ function Remove() {
 }
 
 function Orders({ items, me }: { items: Item[]; me: Me | null }) {
-  const orders = useAllOrders(), bag = useCart(), now = useNow(), [again, setAgain] = useState<string | null>(null);
+  const orders = useFresh(useAllOrders()), bag = useCart(), [again, setAgain] = useState<string | null>(null);
   const reorder = (order: Order) => {
     for (const l of order.lines) {
       const item = items.find((i) => i.sku === l.sku), have = bag.find((b) => b.sku === l.sku)?.quantity ?? 0;
@@ -101,7 +101,7 @@ function Orders({ items, me }: { items: Item[]; me: Me | null }) {
       {!orders.length && <div className="card mt-5 p-9 text-center"><p>{c.none}</p><Link href="/shop" className="btn mt-5">{copy.cart.browse}</Link></div>}
       <ul className="mt-5 grid gap-4">{orders.map((o) => (
         <li key={o.number} className="card swap p-6">
-          <div className="flex flex-wrap items-baseline justify-between gap-2"><h3 className="font-sans! text-lg! font-bold tracking-wide!">{o.number}</h3><span className="text-sm text-moss">{now > 0 ? `${STEPS[Math.max(0, stepAt(o.placedAt, now + 4000))].name} · ${day(o.placedAt)}` : ""}</span></div>
+          <div className="flex flex-wrap items-baseline justify-between gap-2"><h3 className="font-sans! text-lg! font-bold tracking-wide!">{o.number}</h3><span className="text-sm text-moss">{`${statusName(o.status)} · ${day(o.placedAt)}`}</span></div>
           <div className="mt-3 flex flex-wrap items-center gap-2">{o.lines.map((l) => <span key={l.sku} title={l.name} className="relative"><Image src={l.image} alt={l.name} width={120} height={144} sizes="60px" className="size-14 object-contain" />{l.quantity > 1 && <span className="absolute -right-1 top-0 grid size-5 place-items-center rounded-full bg-gold text-xs font-bold">{l.quantity}</span>}</span>)}<span className="ml-auto text-lg font-semibold tabular-nums">{formatMoney(o.total, o.market)}</span></div>
           <div className="mt-4 flex flex-wrap gap-2"><button type="button" className="btn min-h-10!" onClick={() => reorder(o)}>{again === o.number ? c.added : c.again}</button><Link href="/track" onClick={() => follow(o.number)} className="btn btn-line min-h-10!">{c.view}</Link></div>
         </li>

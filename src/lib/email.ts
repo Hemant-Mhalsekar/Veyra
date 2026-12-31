@@ -18,8 +18,9 @@ async function send(to: string, subject: string, title: string, big: string, lin
   if (!response.ok) throw new Error(`Brevo answered ${response.status}: ${(await response.text()).slice(0, 200)}`);
 }
 
-export const sendCode = (to: string, code: string, minutes: number, what: "signup" | "reset") => what === "signup"
+export const sendCode = (to: string, code: string, minutes: number, what: "signup" | "reset" | "admin") => what === "signup"
   ? send(to, `${code} is your Veyra code`, "Your code to finish signing up:", code, `It works for ${minutes} minutes. If you didn't sign up for Veyra, you can ignore this email.`)
+  : what === "admin" ? send(to, `${code} opens the Veyra dashboard`, "Your code for the dashboard:", code, `It works for ${minutes} minutes. If this wasn't you, someone knows your password: change it now.`)
   : send(to, `${code} is your Veyra code`, "Your code to set a new password:", code, `It works for ${minutes} minutes. If you didn't ask for it, ignore this email and your password stays the same. Never share this code.`);
 /** Sent instead of a code when the email already has an account. The page itself does not give that away. */
 export const sendKnown = (to: string) => send(to, "You already have a Veyra account", "You already have an account.", "", "Someone, probably you, tried to sign up with this email. Sign in with your password, or choose “Forgot password?” on the sign-in page.");

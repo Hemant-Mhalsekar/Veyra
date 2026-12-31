@@ -92,7 +92,7 @@ export const copy = {
   confirmed: { title: "It's in the *bag!*", text: "Thank you, {name}. Your demo order is saved.", number: "Order number", to: "Going to", track: "Track this order", more: "Keep browsing", none: "No order here yet." },
   track: {
     title: "Where's my *fruit?*", text: "Type your order number to follow your pouches home.", label: "Order number", placeholder: "VY-ABC123", button: "Find my order", missing: "We can't find an order with that number and email. Check both and try again.", elsewhere: "That order isn't in this browser. Type the email you ordered with and we'll look it up.", looking: "Looking…",
-    recent: "Your orders", simulated: "Demo courier: the steps move forward by themselves over about eight minutes.", states: ["We've got your order.", "Your pouches are packed and ready.", "Your fruit is on the road.", "Delivered. Happy crunching!"],
+    recent: "Your orders", courier: "Sent with", code: "tracking number", cancelled: "This order was cancelled. Anything you paid is on its way back to you.", states: ["We've got your order.", "Your pouches are packed and ready.", "Your fruit is on the road.", "Delivered. Happy crunching!"],
   },
   account: {
     title: "Hello *again.*", signin: "Sign in", signinText: "Welcome back. Your orders and address are waiting.", tabs: "Sign in or sign up", signup: "Sign up", signupText: "Save your address, and see your orders on any device.",
@@ -109,7 +109,8 @@ export const copy = {
   search: { title: "Search", placeholder: "Mango, crunchy, bundle…", none: "Nothing matches “{q}”. Try a fruit.", close: "Close search" },
   problem: { title: "That got a bit *squashed.*", text: "Something went wrong on this page. Your bag is safe.", again: "Try again" },
   contact: { title: "Say hello", name: "Name", email: "Email", message: "Message", button: "Send message", done: "Thank you! Your message has arrived." },
-  form: { invalid: "Please check the highlighted fields.", email: "Please enter a valid email address.", closed: "This form opens when the shop goes live.", failed: "Something went wrong. Please try again." },
+  form: {
+    slow: "That's a lot at once. Please try again in an hour.", invalid: "Please check the highlighted fields.", email: "Please enter a valid email address.", closed: "This form opens when the shop goes live.", failed: "Something went wrong. Please try again." },
   notFound: { title: "This page got *eaten.*", text: "Nothing but crumbs here. The fruit is this way.", cta: "Back to the shop" },
   footer: { line: "Real freeze-dried fruit. No added sugar.", shop: "Shop", all: "All flavours", story: "Story", how: "How it's made", help: "Help", track: "Track an order", account: "Your account", regions: "Country", note: "A portfolio project. Prices and stock are samples." },
 } as const;
@@ -128,9 +129,9 @@ export const policies = {
   ] },
   privacy: { title: "Privacy", intro: "What this website keeps, in plain words.", sections: [
     { title: "In your browser", text: "Your country choice is kept in a cookie, and if you sign in, so is your sign-in for 30 days. Your bag is kept in your browser's storage, and so is a copy of your orders so that this browser can show them to you." },
-    { title: "What you send us", text: "When you place a demo order we keep your name, phone number, email, address and what you ordered in our database. Payments happen in Razorpay's own window, so we never see a card number. If you make an account, we also keep your saved details and a scrambled form of your password that nobody can read, and Brevo sends you our emails. If you join the email list or send a message, we keep what you typed in our database so that we can write back to you." },
+    { title: "What you send us", text: "When you place a demo order we keep your name, phone number, email, address and what you ordered in our database. Payments happen in Razorpay's own window, so we never see a card number. If you make an account, we also keep your saved details and a scrambled form of your password that nobody can read, and Brevo sends you our emails. If you join the email list or send a message, we keep what you typed in our database so that we can write back to you. Only the owner of the shop can open it." },
     { title: "What we don't do", text: "No ads, no tracking cookies, and no selling of your details." },
-    { title: "Removing it", text: "Delete your profile or clear this browser's orders on the account page, or clear this website's data in your browser. To have an order, a message or your email removed from our database, write to us." },
+    { title: "Removing it", text: "Delete your profile or clear this browser's orders on the account page, or clear this website's data in your browser. To have your details taken out of an order, or a message or your email deleted, write to us and we'll remove them for good." },
   ] },
   terms: { title: "Terms", intro: "The short version.", sections: [
     { title: "A portfolio project", text: "Veyra is shown here as a portfolio project. Products, prices, stock and orders are samples. Nothing is sold, and no money is taken." },

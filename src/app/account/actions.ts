@@ -14,7 +14,7 @@ const c = copy.account;
 export type Step = { ok: boolean; text: string };
 const no = (text: string): Step => ({ ok: false, text }), yes = (text = ""): Step => ({ ok: true, text });
 const failed = (what: string, error: unknown) => { console.error(what, error); return no(copy.form.failed); };
-const closed = () => process.env.NODE_ENV === "production" && !hasDatabase;
+const closed = () => process.env.NODE_ENV === "production" && !hasDatabase();
 const from = async () => { const h = await headers(); return h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0].trim() ?? "unknown"; };
 
 const email = z.string().max(200).transform(tidyEmail).pipe(z.email()), password = z.string().max(200), code = z.string().max(20).transform((v) => v.replace(/\D/g, ""));
