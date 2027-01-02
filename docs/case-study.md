@@ -55,5 +55,4 @@ The long 3D story suits a large screen. On a phone you swipe pouches, tear one o
 ## What I would do next
 
 - Connect a real courier, so the steps move without a person.
-- Email customers when their parcel leaves.
 - Arabic, with the layout mirrored. All text already lives in one file.

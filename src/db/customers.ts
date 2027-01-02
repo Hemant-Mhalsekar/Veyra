@@ -4,12 +4,13 @@ import type { Market } from "@/lib/markets";
 import { ADDRESS, type Me } from "@/lib/order";
 import { checkPassword, hashPassword } from "@/lib/password";
 import { listOrders } from "./orders";
+import { reviewedBy } from "./reviews";
 import { addresses, customers, loginCodes, sessions, signInTries } from "./schema";
 import type { Db } from "./types";
 
 export const CODE_MINUTES = 10, SESSION_DAYS = 30, ADMIN_HOURS = 12, MAX_TRIES = 5;
-/** Codes sent per email in 15 minutes and per day, per connection per hour, and for the whole shop per day (Brevo's free plan allows 300). Then wrong passwords per email and per connection. */
-export const LIMITS = { email15: 3, emailDay: 8, fromHour: 12, shopDay: 250, wrong15: 8, wrongFromHour: 40 };
+/** Codes sent per email in 15 minutes and per day, per connection per hour, and for the whole shop per day (Brevo's free plan allows 300, and order emails need some). Then wrong passwords per email and per connection. */
+export const LIMITS = { email15: 3, emailDay: 8, fromHour: 12, shopDay: 180, wrong15: 8, wrongFromHour: 40 };
 
 const hash = (text: string) => createHash("sha256").update(text).digest("hex");
 const token = () => randomBytes(32).toString("base64url");
@@ -141,7 +142,7 @@ export type Customer = NonNullable<Awaited<ReturnType<typeof whoIs>>>;
 
 export async function readMe(db: Db, who: Customer): Promise<Me> {
   const saved = await db.select().from(addresses).where(eq(addresses.customerId, who.id));
-  return { email: who.email, name: who.name, saved: Object.fromEntries(saved.map((a) => [a.market, { ...a.fields, phone: a.phone }])), orders: await listOrders(db, who.email) };
+  return { email: who.email, name: who.name, saved: Object.fromEntries(saved.map((a) => [a.market, { ...a.fields, phone: a.phone }])), orders: await listOrders(db, who.email), reviewed: await reviewedBy(db, who.id) };
 }
 
 /** `form` has already been checked. Only the fields this country uses are kept. */

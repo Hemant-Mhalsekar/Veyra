@@ -103,12 +103,17 @@ export const copy = {
     sending: "Sending…", sent: "We sent an email to {email}. If it isn't there in a minute, look in spam.", sentReset: "If {email} has an account, a code is on its way. Look in spam if it isn't there in a minute.", codeTitle: "Check your email", code: "6-digit code", checking: "Checking…", resend: "Send a new code", other: "Use another email",
     wrong: "That code isn't right. Please check it and try again.", expired: "That code no longer works. Please ask for a new one.", slow: "That's a lot of codes. Please wait 15 minutes and try again.", again2: "You've been signed out. Please sign in again.",
     hello: "Hi, {name}", helloNew: "You're signed in", out: "Sign out", details: "Your details", detailsText: "We fill these in for you at checkout. You can keep one address for each country.", save: "Save details", saving: "Saving…", savedDetails: "Saved. Checkout is now faster.",
-    remove: "Delete my profile", removeText: "This deletes your name, phone numbers and saved addresses, and signs you out everywhere. Type your password to confirm. Your past orders stay in the shop's records.", removeYes: "Yes, delete it", removeNo: "Keep it", loading: "Getting your things…",
+    review: "Review", reviewed: "Reviewed", reviewOf: "How was it?", starsLabel: "Stars", reviewBody: "Your review", reviewSend: "Send review", reviewThanks: "Thank you! It appears in the shop once we've read it.", reviewTwice: "You've already reviewed this one.", reviewNo: "You can review a product once it has been delivered.", pickStars: "Choose how many stars.", reviewShort: "Please write a few more words.", reviewLong: "Please keep it under 600 characters.", reviewPublic: "Shown with your first name and one letter of your last name.",
+    remove: "Delete my profile", removeText: "This deletes your name, phone numbers, saved addresses and reviews, and signs you out everywhere. Type your password to confirm. Your past orders stay in the shop's records.", removeYes: "Yes, delete it", removeNo: "Keep it", loading: "Getting your things…",
     orders: "Your orders", none: "No orders yet. The first pouch is the best one.", guest: "Orders made in this browser. Sign in to see all of yours on any device.", again: "Order again", added: "Added to your bag", view: "Track", clear: "Remove orders from this browser",
   },
   search: { title: "Search", placeholder: "Mango, crunchy, bundle…", none: "Nothing matches “{q}”. Try a fruit.", close: "Close search" },
   problem: { title: "That got a bit *squashed.*", text: "Something went wrong on this page. Your bag is safe.", again: "Try again" },
   contact: { title: "Say hello", name: "Name", email: "Email", message: "Message", button: "Send message", done: "Thank you! Your message has arrived." },
+  reviews: {
+    title: "What people say.", homeTitle: "Fresh from the pouch.", homeText: "Written by people who ordered.", of: "out of 5 stars", from: "from", one: "review", many: "reviews", on: "on",
+    sample: "Sample", none: "No reviews yet.", samples: "These are samples written for this demo shop. Real reviews will take their place.",
+  },
   form: {
     slow: "That's a lot at once. Please try again in an hour.", invalid: "Please check the highlighted fields.", email: "Please enter a valid email address.", closed: "This form opens when the shop goes live.", failed: "Something went wrong. Please try again." },
   notFound: { title: "This page got *eaten.*", text: "Nothing but crumbs here. The fruit is this way.", cta: "Back to the shop" },
@@ -129,7 +134,7 @@ export const policies = {
   ] },
   privacy: { title: "Privacy", intro: "What this website keeps, in plain words.", sections: [
     { title: "In your browser", text: "Your country choice is kept in a cookie, and if you sign in, so is your sign-in for 30 days. Your bag is kept in your browser's storage, and so is a copy of your orders so that this browser can show them to you." },
-    { title: "What you send us", text: "When you place a demo order we keep your name, phone number, email, address and what you ordered in our database. Payments happen in Razorpay's own window, so we never see a card number. If you make an account, we also keep your saved details and a scrambled form of your password that nobody can read, and Brevo sends you our emails. If you join the email list or send a message, we keep what you typed in our database so that we can write back to you. Only the owner of the shop can open it." },
+    { title: "What you send us", text: "When you place a demo order we keep your name, phone number, email, address and what you ordered in our database. Payments happen in Razorpay's own window, so we never see a card number. If you make an account, we also keep your saved details and a scrambled form of your password that nobody can read, and Brevo sends you our emails. We also email you about your order. A review is shown with your first name and the first letter of your last name. If you join the email list or send a message, we keep what you typed in our database so that we can write back to you. Only the owner of the shop can open it." },
     { title: "What we don't do", text: "No ads, no tracking cookies, and no selling of your details." },
     { title: "Removing it", text: "Delete your profile or clear this browser's orders on the account page, or clear this website's data in your browser. To have your details taken out of an order, or a message or your email deleted, write to us and we'll remove them for good." },
   ] },

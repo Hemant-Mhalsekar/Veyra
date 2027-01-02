@@ -10,7 +10,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
-    "db:setup": "tsx --env-file-if-exists=.env.local src/db/setup.ts"
+    "db:setup": "tsx --env-file-if-exists=.env.local src/db/setup.ts",
+    "db:sample": "tsx --env-file-if-exists=.env.local src/db/sample-run.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4",

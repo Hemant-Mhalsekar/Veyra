@@ -4,7 +4,7 @@ import { adminLeave } from "@/app/admin/actions";
 import { usePath } from "../use-path";
 import { Logo } from "../ui";
 
-const PAGES = [["/admin", "Overview"], ["/admin/orders", "Orders"], ["/admin/products", "Products"], ["/admin/stock", "Stock"], ["/admin/customers", "Customers"], ["/admin/messages", "Messages"]] as const;
+const PAGES = [["/admin", "Overview"], ["/admin/orders", "Orders"], ["/admin/products", "Products"], ["/admin/stock", "Stock"], ["/admin/customers", "Customers"], ["/admin/reviews", "Reviews"], ["/admin/messages", "Messages"]] as const;
 
 export function Nav() {
   const path = usePath();

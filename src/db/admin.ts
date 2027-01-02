@@ -1,8 +1,8 @@
-import { and, asc, desc, eq, gt, ilike, inArray, isNotNull, isNull, lte, ne, or, sql, type SQL } from "drizzle-orm";
+import { TransactionRollbackError, and, asc, desc, eq, gt, ilike, inArray, isNotNull, isNull, lte, ne, or, sql, type SQL } from "drizzle-orm";
 import { formatMoney, MARKET_CODES, type Market } from "@/lib/markets";
 import { STEPS, type OrderStatus } from "@/lib/order";
 import { readPayment, refund } from "@/lib/razorpay";
-import { adminLog, bundleItems, customers, messages, orderEvents, orderItems, orders, payments, prices, products, stockBatches, stockMovements, subscribers, variants, warehouses } from "./schema";
+import { adminLog, bundleItems, customers, messages, orderEvents, orderItems, orders, payments, photos, prices, products, reviews, stockBatches, stockMovements, subscribers, variants, warehouses } from "./schema";
 import type { Db } from "./types";
 
 /** Days in the dashboard start at midnight in India, where the shop is run from. */
@@ -32,11 +32,15 @@ export async function readDashboard(db: Db) {
     db.select({ n: sql<number>`count(*)::int` }).from(messages).where(isNull(messages.doneAt)),
     db.select().from(adminLog).orderBy(desc(adminLog.id)).limit(8),
   ]);
+  const [[{ sample }], [{ opinions }]] = await Promise.all([
+    db.select({ sample: sql<number>`count(*)::int` }).from(orders).where(eq(orders.paidWith, "sample")),
+    db.select({ opinions: sql<number>`count(*)::int` }).from(reviews).where(eq(reviews.status, "waiting")),
+  ]);
   const [{ due }] = await db.select({ due: sql<number>`count(*)::int` }).from(payments).where(eq(payments.status, "refund_due"));
   const count = (status: OrderStatus) => todo.find((t) => t.status === status)?.n ?? 0;
   const sum = (market: Market, days: number) => byDay.filter((d) => d.market === market && d.ago < days).reduce((t, d) => ({ orders: t.orders + d.orders, money: t.money + d.money }), { orders: 0, money: 0 });
   return {
-    toPack: count("paid"), toSend: count("packed"), onTheWay: count("on_the_way"), refundsDue: due, unread: letters[0].n,
+    toPack: count("paid"), toSend: count("packed"), onTheWay: count("on_the_way"), refundsDue: due, unread: letters[0].n, opinions, sample,
     // Dinars and rupees are never added together.
     markets: MARKET_CODES.map((market) => ({ market, today: sum(market, 1), week: sum(market, 7), month: sum(market, 30),
       days: Array.from({ length: 14 }, (_, i) => { const d = byDay.find((x) => x.market === market && x.ago === 13 - i); return { ago: 13 - i, money: d?.money ?? 0, orders: d?.orders ?? 0 }; }) })),
@@ -165,14 +169,44 @@ export async function readProducts(db: Db) {
   });
 }
 export type AdminProduct = Awaited<ReturnType<typeof readProducts>>[number];
-export type ProductChange = { name: string; shortName: string; tagline: string; description: string; active: boolean; price: Record<Market, number> };
+export type Photo = { type: string; data: Uint8Array };
+export type ProductChange = { name: string; shortName: string; tagline: string; description: string; active: boolean; price: Record<Market, number>; photo?: Photo };
+export type NewProduct = Omit<ProductChange, "photo"> & { photo: Photo; ingredients: string; grams: number; colour: string };
+
+async function keepPhoto(tx: Db, photo: Photo) {
+  const id = crypto.randomUUID();
+  await tx.insert(photos).values({ id, ...photo });
+  return `/api/photo/${id}`;
+}
+/** "Freeze-Dried Dragon Fruit" becomes "dragon-fruit". */
+export const slugOf = (name: string) => name.normalize("NFKD").toLowerCase().replace(/freeze-?\s?dried/g, "").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/, "");
+/** Dark or light text, whichever is easier to read on the colour. */
+export const inkOn = (hex: string) => { const [r, g, b] = [1, 3, 5].map((i) => { const c = Number.parseInt(hex.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.2 ? "#052C1F" : "#FFFFFF"; };
+
+/** A new pouch. It has no 3D model, so the shop shows its photo, and no stock until a delivery is added. */
+export async function addProduct(db: Db, p: NewProduct): Promise<Done | "name"> {
+  const slug = slugOf(p.name);
+  if (!slug) return "name";
+  return db.transaction(async (tx) => {
+    const sku = `VEY-${slug.toUpperCase()}-${p.grams}`;
+    const [[{ sort }], image] = [await tx.select({ sort: sql<number>`coalesce(max(${products.sort}), 0)::int` }).from(products).where(ne(products.kind, "sample")), await keepPhoto(tx, p.photo)];
+    const [made] = await tx.insert(products).values({ slug, kind: "single", name: p.name, shortName: p.shortName, tagline: p.tagline, description: p.description, ingredients: p.ingredients, colour: p.colour, ink: inkOn(p.colour), image, sort: sort + 1, active: p.active }).onConflictDoNothing().returning({ id: products.id });
+    if (!made) { tx.rollback(); }
+    const [v] = await tx.insert(variants).values({ productId: made.id, sku, label: `${p.grams} g`, weightG: p.grams }).returning({ id: variants.id });
+    await tx.insert(prices).values(MARKET_CODES.map((market) => ({ variantId: v.id, market, amount: p.price[market] })));
+    await note(tx, `${p.name}: added to the shop`);
+    return "ok" as const;
+  }).catch((error) => { if (error instanceof TransactionRollbackError) return "name" as const; throw error; });
+}
 
 export async function saveProduct(db: Db, id: number, next: ProductChange): Promise<Done> {
   return db.transaction(async (tx) => {
     const [row] = await tx.select().from(products).innerJoin(variants, eq(variants.productId, products.id)).where(and(eq(products.id, id), ne(products.kind, "sample"))).for("update", { of: products });
     if (!row) return "missing";
-    const { price, ...words } = next, old = await tx.select().from(prices).where(eq(prices.variantId, row.variants.id));
-    await tx.update(products).set(words).where(eq(products.id, id));
+    const { price, photo, ...words } = next, old = await tx.select().from(prices).where(eq(prices.variantId, row.variants.id));
+    // A product with a 3D pouch keeps its picture, because the two have to match.
+    const image = photo && row.products.kind === "single" && !row.products.model ? await keepPhoto(tx, photo) : undefined;
+    await tx.update(products).set({ ...words, ...(image && { image }) }).where(eq(products.id, id));
     const changes: string[] = row.products.active !== next.active ? [next.active ? "shown in the shop" : "hidden from the shop"] : [];
     for (const market of MARKET_CODES) {
       const was = old.find((o) => o.market === market)?.amount;

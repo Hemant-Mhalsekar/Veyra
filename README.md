@@ -30,13 +30,22 @@ npm run db:setup
 
 Put `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` in `.env.local` and in Vercel (see `.env.example`), and point a test-mode webhook at `/api/razorpay/webhook` with the events `order.paid`, `payment.captured`, `payment.failed`, `refund.processed` and `refund.failed`. Live keys are refused on purpose. Without keys, every order counts as paid.
 
-## Account emails (Brevo)
+## Emails (Brevo)
 
-Put `BREVO_API_KEY` and `BREVO_SENDER` (an address verified in Brevo) in `.env.local` and in Vercel. Without them, `npm run dev` prints the code in the terminal. Vercel has no fixed address, so turn off "Blocking unauthorized IP addresses" for API keys in Brevo.
+Put `BREVO_API_KEY` and `BREVO_SENDER` (an address verified in Brevo) in `.env.local` and in Vercel. They send the sign-in codes, and a mail when an order is placed, on its way, delivered or cancelled. Without them, `npm run dev` prints the code in the terminal and order mails are skipped. Vercel has no fixed address, so turn off "Blocking unauthorized IP addresses" for API keys in Brevo.
 
 ## Dashboard
 
-Sign up in the shop, put that email in `ADMIN_EMAIL` (in `.env.local` and in Vercel), then open `/admin`. It asks for the password and an emailed code.
+Sign up in the shop, put that email in `ADMIN_EMAIL` (in `.env.local` and in Vercel), then open `/admin`. It asks for the password and an emailed code. From there you run the shop: orders, refunds, prices, stock, customers, reviews and messages. New products are added there too, with a photo.
+
+## Sample customers
+
+```bash
+npm run db:sample
+npm run db:sample -- remove
+```
+
+The first adds ten made-up customers with 25 orders, so the dashboard has something to show. They cannot sign in, get no email, and the dashboard says how many of its orders are samples. The second takes them out again and puts their pouches back.
 
 ## Commands
 
@@ -44,8 +53,10 @@ Sign up in the shop, put that email in `ADMIN_EMAIL` (in `.env.local` and in Ver
 | --- | --- |
 | `npm run dev` | Start the shop on your computer |
 | `npm run build` | Build it the way Vercel does |
-| `npm test` | Money, stock, orders, payments, accounts and dashboard tests |
+| `npm test` | Money, stock, orders, payments, accounts, emails, reviews and dashboard tests |
 | `TEST_DATABASE_URL=... npm test` | Also race real connections for the last pouch. Use an EMPTY throwaway database: it is wiped |
+| `npm run db:setup` | Create or update the tables |
+| `npm run db:sample` | Add the sample customers, or remove them with `-- remove` |
 | `npm run lint` / `npm run typecheck` | Code checks |
 | `npm run db:generate` | Write a new migration after changing `src/db/schema.ts` |
 
@@ -59,6 +70,9 @@ Sign up in the shop, put that email in `ADMIN_EMAIL` (in `.env.local` and in Ver
 - **Accounts** (`src/db/customers.ts`). Sign up with name, email and password; the account is made only after a 6-digit code proves the email, because past guest orders are found through it. Passwords are stored with scrypt, codes and sign-in tokens as fingerprints. Guessing is limited, and nothing on the page says whether an email has an account. A forgotten password is reset with a code and signs out every other device; changing it, or deleting the account, needs the current one. Pages stay static and ask `/api/me` who is signed in.
 - **Dashboard** (`src/db/admin.ts`, `src/app/admin`). One owner, set by an environment variable, with a password, an emailed code and its own 12-hour session. Every page and action gets the database through one function that checks this, so none can forget. Changes are written to a log in the same transaction. Cancelling marks the refund as owed before Razorpay is asked, so a failed refund stays visible until it works.
 - **Tracking.** The customer sees the order's real history (`order_events`). The page asks again every 15 seconds and never receives personal details.
+- **Order emails** (`src/db/mail.ts`). Each step in an order's history is mailed once. A step is claimed in the database before sending, so two servers never send it twice, and a failed mail gets three tries. Emails go out after the page has answered, so a slow mail service never holds up an order.
+- **Reviews** (`src/db/reviews.ts`). Only someone who received a product can review it, once per order, and the owner checks it first. Until a product has a real review, the shop shows two examples marked "Sample". They never count towards the stars.
+- **Product photos** are shrunk in the browser, checked by their first bytes and kept in Postgres, so no file storage is needed.
 - **Three.js and GSAP.** The home story is a function of one scroll number (`src/three/story-scene.ts`), so it plays backwards exactly. Phones get lighter materials. Visitors who prefer less motion, or whose browser has no 3D, get the same story as still pictures.
 
 - **Phones have their own home page** (`src/components/phone`): swipe a pouch to change flavour, tear it open, rub a kiwi until it is freeze-dried, tilt a tray of pieces, flick cards. Every gesture also has a button, and normal scrolling always works.
@@ -81,5 +95,6 @@ Read the story of how it was built in [docs/case-study.md](docs/case-study.md).
 ## Known limits
 
 - The courier is a person pressing buttons in the dashboard. No parcel company is connected.
-- New products need a photo and a 3D model, so they are added in code (`src/db/seed.ts`). Prices, words, stock and visibility are changed in the dashboard.
+- Products added in the dashboard show a photo. The five 3D pouches and the bundles are set up in code (`src/db/seed.ts`).
+- Order emails stop at 100 a day, to stay inside Brevo's free plan.
 - Delivery fees are set in `src/lib/order.ts`.

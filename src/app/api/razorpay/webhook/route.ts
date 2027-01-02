@@ -1,5 +1,7 @@
 import { revalidateTag } from "next/cache";
+import { after } from "next/server";
 import { getDb } from "@/db";
+import { mailCustomers } from "@/db/mail";
 import { noteFailure, noteRefund, settle } from "@/db/payments";
 import { CATALOGUE_TAG } from "@/lib/catalogue";
 import { checkWebhook } from "@/lib/razorpay";
@@ -13,7 +15,10 @@ export async function POST(request: Request) {
   try {
     const { event, payload } = JSON.parse(body) as Event, payment = payload?.payment?.entity, db = await getDb();
     if (["order.paid", "payment.captured", "payment.authorized"].includes(event ?? "") && payment?.id) {
-      if ((await settle(db, payment.id)) === "paid") revalidateTag(CATALOGUE_TAG, { expire: 0 });
+      if ((await settle(db, payment.id)) === "paid") {
+        revalidateTag(CATALOGUE_TAG, { expire: 0 });
+        after(() => mailCustomers(db).catch((error) => console.error("Order emails failed", error)));
+      }
     } else if (event === "payment.failed" && payment?.order_id) await noteFailure(db, payment.order_id, payment.error_description ?? "Payment failed");
     else if ((event === "refund.processed" || event === "refund.failed") && payload?.refund?.entity?.payment_id) await noteRefund(db, payload.refund.entity.payment_id, event === "refund.processed");
     return new Response("ok"); // also for events of other shops on the same account

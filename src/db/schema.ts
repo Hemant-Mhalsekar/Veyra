@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
-  boolean, check, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, serial, text, timestamp, unique, uniqueIndex,
+  boolean, check, customType, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, serial, text, timestamp, unique, uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 export const marketEnum = pgEnum("market", ["kw", "in"]);
@@ -141,6 +141,9 @@ export const orderEvents = pgTable("order_events", {
   id: serial().primaryKey(),
   orderId: integer("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
   status: orderStatus().notNull(),
+  /** When the customer was emailed about this step. Empty means: still to do. */
+  mailedAt: timestamp("mailed_at", { withTimezone: true }),
+  mailTries: integer("mail_tries").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index().on(t.orderId)]);
 
@@ -246,3 +249,26 @@ export const adminLog = pgTable("admin_log", {
   what: text().notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index().on(t.createdAt)]);
+
+const bytes = customType<{ data: Uint8Array; driverData: Uint8Array }>({ dataType: () => "bytea", toDriver: (v) => Buffer.from(v) });
+/** Photos uploaded in the dashboard. Never changed after saving: a new photo is a new row, so old orders keep their picture. */
+export const photos = pgTable("photos", {
+  id: text().primaryKey(),
+  type: text().notNull(),
+  data: bytes().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const reviewStatus = pgEnum("review_status", ["waiting", "shown", "hidden"]);
+/** Written by someone whose order was delivered, one per product and order. Public only after the owner has read it. */
+export const reviews = pgTable("reviews", {
+  id: serial().primaryKey(),
+  productId: integer("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+  orderId: integer("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
+  customerId: integer("customer_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
+  name: text().notNull(),
+  stars: integer().notNull(),
+  body: text().notNull(),
+  status: reviewStatus().notNull().default("waiting"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [unique().on(t.orderId, t.productId), index().on(t.productId, t.status), check("reviews_stars", sql`${t.stars} between 1 and 5`)]);
