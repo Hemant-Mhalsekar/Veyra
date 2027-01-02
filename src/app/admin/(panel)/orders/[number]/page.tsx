@@ -45,7 +45,7 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[nu
           </Panel>
           <Panel title="Payment">
             {payment ? <dl className="grid gap-1 [&>div]:flex [&>div]:justify-between [&>div]:gap-4 [&_dt]:text-moss"><div><dt>Razorpay (test)</dt><dd className={`font-semibold ${payment.status === "refund_due" ? "text-[#9c2f1b]" : ""}`}>{PAYMENT[payment.status]}</dd></div><div><dt>Charged</dt><dd>{formatMoney(payment.amount, (payment.currency === "KWD" ? "kw" : "in") as Market)}</dd></div>{payment.gatewayPayment && <div><dt>Payment</dt><dd className="break-all text-right text-sm">{payment.gatewayPayment}</dd></div>}{payment.problem && <div><dt>Note</dt><dd className="text-right text-sm">{payment.problem}</dd></div>}</dl>
-              : <p className="text-moss">{o.paidWith === "demo" ? "Placed before payments were connected. No money moved." : "No payment was started."}</p>}
+              : <p className="text-moss">{o.paidWith === "sample" ? "A sample order from a made-up customer. No money moved." : o.paidWith === "demo" ? "Placed before payments were connected. No money moved." : "No payment was started."}</p>}
             {payment?.status === "refund_due" && <div className="mt-4"><ActButton action={payBack} fields={{ number: o.number }} button="Send the refund" /></div>}
           </Panel>
           <Panel title="History">

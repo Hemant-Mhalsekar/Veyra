@@ -1,13 +1,16 @@
 "use server";
 import { updateTag } from "next/cache";
+import { after } from "next/server";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, hasDatabase } from "@/db";
 import { saveDetails } from "@/db/customers";
 import { createOrder, findOrder, payOrder, readProgress, type Problem } from "@/db/orders";
 import { gatewayOrderOf, settle, startPayment } from "@/db/payments";
+import { mailCustomers } from "@/db/mail";
 import { messages, subscribers } from "@/db/schema";
 import { copy } from "@/content/en";
+import type { Db } from "@/db/types";
 import { CATALOGUE_TAG } from "@/lib/catalogue";
 import { MARKET_CODES } from "@/lib/markets";
 import { checkoutSchema, placeShape, tidyNumber, type Order, type PlaceInput, type PlaceResult, type Progress } from "@/lib/order";
@@ -67,6 +70,9 @@ const why = (p: Problem) => {
   return p.problem !== "short" ? c[p.problem] : (p.left ? c.short : c.out).replace("{name}", p.name).replace("{n}", String(p.left));
 };
 
+/** Runs after the answer has been sent, so an email can never slow down or break an order. */
+const tellCustomers = (db: Db) => mailCustomers(db).catch((error) => console.error("Order emails failed", error));
+
 /** Checks everything again on the server, saves the order and holds its pouches. Nothing the browser says about money is trusted. */
 export async function placeOrder(input: PlaceInput): Promise<PlaceResult> {
   const sent = placeShape.safeParse(input);
@@ -93,6 +99,7 @@ export async function placeOrder(input: PlaceInput): Promise<PlaceResult> {
     const paid = await payOrder(db, saved.order.number, "demo");
     if (paid === "short" || paid === "unknown") return { ok: false, text: copy.form.failed };
     updateTag(CATALOGUE_TAG);
+    after(() => tellCustomers(db));
     return { ok: true, order: saved.order };
   } catch (error) {
     console.error("Order failed", error);
@@ -109,7 +116,7 @@ export async function confirmPayment(input: z.infer<typeof receipt>): Promise<"p
     const db = await getDb(), gatewayOrder = await gatewayOrderOf(db, data.data.number);
     if (!gatewayOrder || !checkPayment(gatewayOrder, data.data.paymentId, data.data.signature)) return "waiting";
     const result = await settle(db, data.data.paymentId);
-    if (result === "paid") updateTag(CATALOGUE_TAG);
+    if (result === "paid") { updateTag(CATALOGUE_TAG); after(() => tellCustomers(db)); }
     return result === "ignored" ? "waiting" : result;
   } catch (error) {
     console.error("Payment check failed", error); // the webhook will finish it

@@ -1,12 +1,15 @@
 "use server";
+import { updateTag } from "next/cache";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { copy } from "@/content/en";
 import { getDb, hasDatabase } from "@/db";
 import { changePassword as setPassword, CODE_MINUTES, confirmPassword, endSession, finishCode, forget, makeCode, saveDetails, signIn as openWithPassword, tidyEmail } from "@/db/customers";
 import { passwordProblem } from "@/lib/account";
+import { addReview } from "@/db/reviews";
 import { emailOn, sendCode, sendKnown } from "@/lib/email";
 import { profileSchema, type Saving } from "@/lib/order";
+import { REVIEWS_TAG } from "@/lib/reviews";
 import { hashPassword } from "@/lib/password";
 import { attemptToken, clearSession, currentCustomer, sessionToken, startAttempt, startSession } from "@/lib/session";
 
@@ -121,8 +124,22 @@ export async function deleteProfile(typed: string): Promise<Step> {
       const answer = await confirmPassword(db, who, d.data, await from());
       if (answer !== "right") return no(answer === "slow" ? c.tries : c.wrongPassword);
       await forget(db, who.id);
+      updateTag(REVIEWS_TAG); // their reviews go with them
     }
     await clearSession();
     return yes();
   } catch (error) { return failed("Could not delete a profile", error); }
+}
+
+const opinion = z.object({ number: z.string().regex(/^VY-[A-Z0-9]{6}$/), slug: z.string().max(60), stars: z.number().int().min(1, c.pickStars).max(5), body: z.string().trim().min(10, c.reviewShort).max(600, c.reviewLong) });
+/** Kept for the owner to read first. Nothing here goes straight onto the site. */
+export async function writeReview(input: { number: string; slug: string; stars: number; body: string }): Promise<Step> {
+  const d = opinion.safeParse(input);
+  if (!d.success) return no(d.error.issues[0].message);
+  try {
+    const who = await currentCustomer();
+    if (!who) return no(c.again2);
+    const r = await addReview(await getDb(), who, d.data);
+    return r === "ok" ? yes(c.reviewThanks) : no(r === "twice" ? c.reviewTwice : c.reviewNo);
+  } catch (error) { return failed("Could not save a review", error); }
 }

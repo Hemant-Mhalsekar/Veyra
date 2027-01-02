@@ -8,6 +8,7 @@ import { PhoneHome } from "@/components/phone/phone-home";
 import { Edge } from "@/components/edge";
 import { Faq } from "@/components/faq";
 import { Liquid } from "@/components/liquid";
+import { HomeReviews } from "@/components/reviews";
 import { Reveal } from "@/components/reveal";
 import { Ribbon } from "@/components/ribbon";
 import { Story } from "@/components/story";
@@ -95,6 +96,7 @@ export default async function Home() {
       <section className="light wet pb-40 pt-24">
         <FloatingSlices fruits={["banana", "kiwi", "pineapple", "apple", "mango"]} />
         <Edge colour="var(--color-forest)" />
+        <div className="wrap mb-28"><HomeReviews items={items} /></div>
         <div className="wrap max-w-3xl!"><Reveal as="h2" className="heading mb-8 text-center"><Letters text={copy.faqTitle} /></Reveal><Faq limit={4} /></div>
       </section>
     </>

@@ -25,12 +25,13 @@ export default async function Overview() {
   const d = await readDashboard(await adminPage());
   const todo = [
     { n: d.toPack, text: "to pack", href: "/admin/orders?tab=paid" }, { n: d.toSend, text: "to send", href: "/admin/orders?tab=packed" }, { n: d.onTheWay, text: "on the way", href: "/admin/orders?tab=on_the_way" },
-    { n: d.unread, text: d.unread === 1 ? "message to answer" : "messages to answer", href: "/admin/messages" }, ...(d.refundsDue ? [{ n: d.refundsDue, text: "refund stuck", href: "/admin/orders?tab=refund", alarm: true }] : []),
+    { n: d.unread, text: d.unread === 1 ? "message to answer" : "messages to answer", href: "/admin/messages" }, ...(d.opinions ? [{ n: d.opinions, text: d.opinions === 1 ? "review to check" : "reviews to check", href: "/admin/reviews" }] : []), ...(d.refundsDue ? [{ n: d.refundsDue, text: "refund stuck", href: "/admin/orders?tab=refund", alarm: true }] : []),
   ] as { n: number; text: string; href: string; alarm?: boolean }[];
   return (
     <>
       <Title>Overview</Title>
       <ul className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]">{todo.map((t) => <li key={t.text}><Link href={t.href} className={`block h-full rounded-3xl p-5 transition-colors ${t.alarm ? "bg-[#f0b9ab]" : t.n ? "bg-gold hover:bg-[#e2d07a]" : "bg-[#fffaf0] text-moss hover:bg-white"}`}><span className="block font-display text-4xl leading-none">{t.n}</span><span className="mt-1.5 block font-semibold">{t.text}</span></Link></li>)}</ul>
+      {d.sample > 0 && <p className="mb-5 rounded-2xl bg-forest/8 px-5 py-3">These numbers include <strong>{d.sample} sample orders</strong> from made-up customers.</p>}
       <div className="grid gap-5 lg:grid-cols-2">
         {d.markets.map((m) => (
           <Panel key={m.market} title={MARKETS[m.market].name}>

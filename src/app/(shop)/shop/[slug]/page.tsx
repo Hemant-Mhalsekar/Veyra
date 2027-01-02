@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, ViewTransition } from "react";
@@ -7,6 +8,7 @@ import { BuyBox } from "@/components/buy-box";
 import { FloatingSlices } from "@/components/floating-slices";
 import { Edge } from "@/components/edge";
 import { Liquid } from "@/components/liquid";
+import { ProductReviews } from "@/components/reviews";
 import { PouchStage } from "@/components/pouch-stage";
 import { ProductCard } from "@/components/product-card";
 import { Reveal } from "@/components/reveal";
@@ -47,7 +49,8 @@ async function Product({ params }: Pick<PageProps<"/shop/[slug]">, "params">) {
           <div aria-hidden className="absolute inset-[8%] rounded-full opacity-35 blur-3xl" style={{ background: bundle ? "#d4c26a" : item.colour }} />
           <ViewTransition name={`pouch-${slug}`} share="morph" default="none"><div className="relative">{item.model
             ? <PouchStage key={slug} flavour={item.model as Flavour} name={item.name} />
-            : <BundleStage names={Object.fromEntries(flavours.map((f) => [f.model, f.shortName]))} />}</div></ViewTransition>
+            : bundle ? <BundleStage names={Object.fromEntries(flavours.map((f) => [f.model, f.shortName]))} />
+            : <div className="grid min-h-[26rem] place-items-center py-8 lg:min-h-[38rem]"><Image src={item.image} alt={item.name} width={800} height={960} priority sizes="(max-width: 1024px) 80vw, 480px" className="bob max-h-[34rem] w-auto max-w-full rounded-3xl object-contain" /></div>}</div></ViewTransition>
         </div>
         <div className="relative">
           <p className="eyebrow text-moss">{item.label} · {item.tagline}</p>
@@ -70,6 +73,7 @@ async function Product({ params }: Pick<PageProps<"/shop/[slug]">, "params">) {
           </dl>
         </div>
       </div></div>
+      <section className="wet relative bg-sand py-24"><Liquid /><div className="wrap"><ProductReviews slug={slug} /></div></section>
       <section className="dark wet py-20"><FloatingSlices fruits={["mango", "kiwi", "apple", "pineapple", "banana"]} /><Liquid /><div className="wrap">
         <Reveal as="h2" className="heading mb-10"><Letters text={p.also} /></Reveal>
         <div className="grid gap-8 text-forest sm:grid-cols-2 lg:grid-cols-3">{others.map((o, n) => <ProductCard key={o.slug} item={o} n={n} />)}</div>

@@ -44,7 +44,7 @@ export const checkoutSchema = (market: Market) => (market === "kw" ? z.object({ 
 /** The same details without the email, for the profile page. */
 export const profileSchema = (market: Market) => (market === "kw" ? z.object({ ...person(market), ...kuwait }) : z.object({ ...person(market), ...india }));
 /** What the browser knows about the signed-in customer. `saved` has one address and phone number per country. */
-export type Me = { email: string; name: string; saved: Partial<Record<Market, Record<string, string>>>; orders: Order[] };
+export type Me = { email: string; name: string; saved: Partial<Record<Market, Record<string, string>>>; orders: Order[]; /** "VY-ABC123/mango" */ reviewed: string[] };
 export type Saving = { ok: boolean; text: string; fields?: Record<string, string> };
 
 export type OrderLine = { sku: string; slug: string; name: string; label: string; image: string; model: string | null; quantity: number; total: number };
